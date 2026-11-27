@@ -915,26 +915,27 @@ const portfolio = [
     // so the sub carries the year only until he sends the publish dates; no public post URLs yet ("i need to share
     // the published but its going to take a minute so keep that for now"), so plays stay blank ("we can find the
     // data on those later", Nov 1) and the link opens the Frame.io share.
-    // Nov 27 2026, his words: "also YAWA is posted on @AdobeCreativeCloud Instagram and Tiktok". Ten of the twelve
-    // are in the account's TikTok playlist "You Asked, We Answered" (read Nov 27 2026): those rows carry the TikTok
-    // link, publish date, likes and plays. Still owed: the Instagram links and plays for all twelve, and any post
-    // for the two carousels, which keep the Frame.io link and the year-only sub until then.
+    // Nov 27 2026, his words: "also YAWA is posted on @AdobeCreativeCloud Instagram and Tiktok". All twelve are on
+    // @adobecreativecloud Instagram (read Nov 27 2026): the ten reels carry the Instagram link, publish date, likes
+    // and views; the two carousels carry the post link, date and likes (Instagram shows no view count on a carousel).
+    // Ten of the twelve are also in the TikTok playlist "You Asked, We Answered" (all ten marked as ads); those
+    // TikTok links and plays are on the portfolio master list (C-54), not on screen.
     event: "You Asked We Answered Creative Cloud Series",
     reels: [
-      { title: "’26 YAWA: Creative Cloud SVG Import", sub: "@adobecreativecloud · 670 likes · Oct 2, 2026", plays: "62.9K", mp4: "/reels/2026/YAWA/CC-SVG-Import.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7692195136595430669" },
-      { title: "’26 YAWA: Creative Cloud Enhanced Font Browser", sub: "@adobecreativecloud · 429 likes · Sep 17, 2026", plays: "33.4K", mp4: "/reels/2026/YAWA/CC-Enhanced-Font-Browser.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7686548691028659470" },
-      { title: "’26 YAWA: Photoshop Selection Tools", sub: "@adobecreativecloud · 15 likes · Aug 25, 2026", plays: "961", mp4: "/reels/2026/YAWA/PS-Selection-Tools.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7678073698619870477" },
-      { title: "’26 YAWA: Photoshop Dynamic Text", sub: "@adobecreativecloud · 511 likes · Sep 3, 2026", plays: "78.8K", mp4: "/reels/2026/YAWA/PS-Dynamic-Text.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7681404792299621645" },
-      { title: "’26 YAWA: Photoshop Adjustment Layers", sub: "@adobecreativecloud · 721 likes · Sep 18, 2026", plays: "52.7K", mp4: "/reels/2026/YAWA/PS-Adjustment-Layers.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7686905650382753038" },
-      { title: "’26 YAWA: Lightroom Assisted Culling", sub: "@adobecreativecloud · 25 likes · Aug 21, 2026", plays: "1.3K", mp4: "/reels/2026/YAWA/LR-Assisted-Culling.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7676542362201492749" },
+      { title: "’26 YAWA: Creative Cloud SVG Import", sub: "@adobecreativecloud · 444 likes · Oct 2, 2026", plays: "172K", mp4: "/reels/2026/YAWA/CC-SVG-Import.mp4", postUrl: "https://www.instagram.com/reel/DeAhIuLDnsO/" },
+      { title: "’26 YAWA: Creative Cloud Enhanced Font Browser", sub: "@adobecreativecloud · 235 likes · Sep 17, 2026", plays: "153K", mp4: "/reels/2026/YAWA/CC-Enhanced-Font-Browser.mp4", postUrl: "https://www.instagram.com/reel/DdZVmMJkdIi/" },
+      { title: "’26 YAWA: Photoshop Selection Tools", sub: "@adobecreativecloud · 544 likes · Aug 25, 2026", plays: "227K", mp4: "/reels/2026/YAWA/PS-Selection-Tools.mp4", postUrl: "https://www.instagram.com/reel/DceiCIhABme/" },
+      { title: "’26 YAWA: Photoshop Dynamic Text", sub: "@adobecreativecloud · 616 likes · Sep 3, 2026", plays: "217K", mp4: "/reels/2026/YAWA/PS-Dynamic-Text.mp4", postUrl: "https://www.instagram.com/reel/Dc1pSiwjzXh/" },
+      { title: "’26 YAWA: Photoshop Adjustment Layers", sub: "@adobecreativecloud · 448 likes · Sep 18, 2026", plays: "203K", mp4: "/reels/2026/YAWA/PS-Adjustment-Layers.mp4", postUrl: "https://www.instagram.com/reel/DdbuNRqAaGM/" },
+      { title: "’26 YAWA: Lightroom Assisted Culling", sub: "@adobecreativecloud · 674 likes · Aug 21, 2026", plays: "271K", mp4: "/reels/2026/YAWA/LR-Assisted-Culling.mp4", postUrl: "https://www.instagram.com/reel/DcT54iqFphH/" },
       // carousel: the slides stitched into one video, the NFL treatment (Nov 4 2026, his words: "like we did with nfl")
-      { title: "’26 YAWA: Lightroom Distraction Removal", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/LR-Distraction-Removal.mp4", postUrl: "https://f.io/Eix3c_4Z" },
-      { title: "’26 YAWA: Lightroom Improved Search", sub: "@adobecreativecloud · 283 likes · Sep 30, 2026", plays: "28.8K", mp4: "/reels/2026/YAWA/LR-Improved-Search.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7691416441756667150" },
-      { title: "’26 YAWA: Design Smart File Naming", sub: "@adobecreativecloud · 669 likes · Sep 11, 2026", plays: "156.9K", mp4: "/reels/2026/YAWA/Design-Smart-File-Naming.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7684400847710604557" },
-      { title: "’26 YAWA: Design Align Tools", sub: "@adobecreativecloud · 23 likes · Aug 27, 2026", plays: "1.4K", mp4: "/reels/2026/YAWA/Design-Align-Tools.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7678826507531324685" },
+      { title: "’26 YAWA: Lightroom Distraction Removal", sub: "@adobecreativecloud · 1.1K likes · Sep 23, 2026", plays: "", mp4: "/reels/2026/YAWA/LR-Distraction-Removal.mp4", postUrl: "https://www.instagram.com/p/DdopPpTCqAa/" },
+      { title: "’26 YAWA: Lightroom Improved Search", sub: "@adobecreativecloud · 623 likes · Sep 30, 2026", plays: "246K", mp4: "/reels/2026/YAWA/LR-Improved-Search.mp4", postUrl: "https://www.instagram.com/reel/Dd7H7mWiCmp/" },
+      { title: "’26 YAWA: Design Smart File Naming", sub: "@adobecreativecloud · 316 likes · Sep 11, 2026", plays: "181K", mp4: "/reels/2026/YAWA/Design-Smart-File-Naming.mp4", postUrl: "https://www.instagram.com/reel/DdKb0k-j6Uh/" },
+      { title: "’26 YAWA: Design Align Tools", sub: "@adobecreativecloud · 309 likes · Aug 27, 2026", plays: "112K", mp4: "/reels/2026/YAWA/Design-Align-Tools.mp4", postUrl: "https://www.instagram.com/reel/DcjwQeDFLbN/" },
       // carousel: the slides stitched into one video, the NFL treatment (Nov 4 2026, his words: "like we did with nfl")
-      { title: "’26 YAWA: Premiere Pro Effects & Transitions", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/Video-Pr-Effects-Transitions.mp4", postUrl: "https://f.io/oSOcbyAz" },
-      { title: "’26 YAWA: After Effects 3D Depth", sub: "@adobecreativecloud · 656 likes · Aug 31, 2026", plays: "37K", mp4: "/reels/2026/YAWA/Video-Ae-3D-Depth.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7680293324325932301" },
+      { title: "’26 YAWA: Premiere Pro Effects & Transitions", sub: "@adobecreativecloud · 668 likes · Sep 25, 2026", plays: "", mp4: "/reels/2026/YAWA/Video-Pr-Effects-Transitions.mp4", postUrl: "https://www.instagram.com/p/Ddt3CV1DKRj/" },
+      { title: "’26 YAWA: After Effects 3D Depth", sub: "@adobecreativecloud · 261 likes · Aug 31, 2026", plays: "382K", mp4: "/reels/2026/YAWA/Video-Ae-3D-Depth.mp4", postUrl: "https://www.instagram.com/reel/Dct7rZrDNsA/" },
     ],
   },
   {
