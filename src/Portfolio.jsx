@@ -1222,16 +1222,18 @@ const CHAPTER_OF = {
   "Miles.Spearman": "Off the Clock",
   "Miles on YouTube": "Off the Clock",
 };
-// The chapter names, in no order (the page sorts them by plays). Hosting and
-// Edits are the mirror chapters, built from hostedSections() and editedSections();
-// the last two always sit at the end.
+// The chapter names, in no order (the page sorts them by plays). Edits is the
+// mirror chapter, built from editedSections(); the last two always sit at the end.
+// Hosting merged into Event Coverage / Hosting (Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events"):
+// the hosted events already sit there by year and his other two hosting groups
+// (hostedSections) follow them; #/work/hosting redirects.
 // Regroup (Nov 26 2026, Miles): MAX, Summit, NAB and IBC fold into Event Coverage;
 // the one-off productions (Brand Partnerships, Adobe × NFL) join In-House
 // Productions; Talent Spotlights and You Asked We Answered become Marketing
 // Campaigns. Old chapter slugs redirect (OLD_CHAPTER_SLUGS, near the router).
 // Renamed Nov 27 2026: Event Coverage / Hosting (CH_EC), Campaigns / Franchises
 // (CH_CAMPAIGNS); Edits added.
-const CHAPTER_NAMES = [CH_EC, "In-House Productions", CH_CAMPAIGNS, SHELF_HOSTING, SHELF_EDITS, "Brand Collabs", "Off the Clock"];
+const CHAPTER_NAMES = [CH_EC, "In-House Productions", CH_CAMPAIGNS, SHELF_EDITS, "Brand Collabs", "Off the Clock"];
 const CHAPTER_TAIL = ["Brand Collabs", "Off the Clock"];
 // Row-level moves (the playlist rows themselves stay where they are in portfolio).
 // section = the event header the row sits under inside its new chapter. A section
@@ -1392,7 +1394,8 @@ const sectionStats = (base, reels) => {
 // from the playlist key ("’24 ..." is 2024), oldest first (Miles: "chronological"),
 // then each event's first post date inside the year. Never hand-ordered.
 // Campaigns / Franchises: Talent Spotlights, then You Asked We Answered, by plays
-// inside each. Hosting builds its own sub-groups in hostedSections().
+// inside each. The hosting groups (hostedSections) carry their own sub-groups onto
+// Event Coverage / Hosting, after the years.
 const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["Talent Spotlights", "You Asked We Answered"] };
 const SUBGROUP_OF = {
   "Employee Spotlights: Season 1": "Talent Spotlights",
@@ -1462,8 +1465,8 @@ const shelfStats = () => {
     if (SECTION_TITLES[x.base.event]) x.base = { ...x.base, title: SECTION_TITLES[x.base.event] };
   }
   const out = CHAPTER_NAMES.map(name => {
-    const mirror = name === SHELF_HOSTING || name === SHELF_EDITS;
-    let playlists = name === SHELF_HOSTING ? hostedSections() : name === SHELF_EDITS ? editedSections()
+    const mirror = name === SHELF_EDITS;
+    let playlists = mirror ? editedSections()
       : (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
@@ -1471,6 +1474,11 @@ const shelfStats = () => {
     else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || b.totalPlays - a.totalPlays);
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
+    // Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events".
+    // The hosted events already sit here by year; his other two hosting groups follow with his
+    // intro lines. Their rows live in other chapters too (mirror: true), so they draw as the
+    // Hosting page drew them and never take a #/work tile or card clip from their home chapter.
+    if (name === CH_EC) playlists = [...playlists, ...hostedSections().filter(p => p.subgroup !== "Event Coverage").map(p => ({ ...p, mirror: true }))];
     const reels = playlists.flatMap(ev => ev.reels);
     const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
     return {
@@ -1620,7 +1628,7 @@ const capabilities = [
 // card was deleted in the Tyler build (Nov 20 2026).
 const capBody = (t) => (capabilities.find(c => c.title === t) || {}).body || "";
 const BUCKET_INTROS = {
-  [SHELF_HOSTING]: capBody("On-Camera Hosting & Producing"),          // carried over from Hosted on Camera
+  [SHELF_HOSTING]: capBody("On-Camera Hosting & Producing"),          // carried over from Hosted on Camera; no chapter by this name since the Nov 27 2026 merge, so it renders nowhere
   [typeLabel("Off the Clock")]: capBody("Staying Busy Off The Clock"), // carried over from Off the Clock
   // Miles's words, byte-verbatim (spec 2026-11-26 §6.4): his note to the builder in parentheses removed, punctuation as he typed it.
   [CH_EC]: "I have been covering events for major organizations since 2024. The events listed below are listed in chronological order swipe through to see the videos I created for a specific event.",
@@ -2247,12 +2255,13 @@ const CARD_ROSTER_MIN = 4, CARD_ROSTER_MAX = 6;
 // Nov 7 2026: lazy, because it reads shelfStats() (see the TDZ note there).
 let _roleRosters = null;
 const roleRosters = () => _roleRosters || (_roleRosters = (() => {
-  // Tyler build (Nov 20 2026): Hosting mirrors other chapters' videos, so two
+  // Tyler build (Nov 20 2026): Edits (and the hosting rows on Event Coverage /
+  // Hosting) mirror other chapters' videos, so two
   // cards could open on the same clip. Each card's opening clip must be one no
   // earlier card opens on; rotate the roster until it is.
   const opened = new Set();
   return Object.fromEntries(shelfStats().map(b => {
-    const reels = b.playlists.flatMap(ev => ev.reels);
+    const reels = b.playlists.filter(ev => b.mirror || !ev.mirror).flatMap(ev => ev.reels);
     const roster = FUN_ROW_TITLES.map(t => reels.find(r => r.title === t)).filter(Boolean);
     [...reels].sort((x, y) => playsNum(y.plays) - playsNum(x.plays)).forEach(r => {
       if (roster.length < CARD_ROSTER_MIN && !roster.includes(r)) roster.push(r);
@@ -3722,6 +3731,8 @@ const OLD_CHAPTER_SLUGS = {
   "talent-spotlights": "campaigns-franchises", "you-asked-we-answered": "campaigns-franchises",
   // Renamed Nov 27 2026 (the names took a slash, so the slugs moved).
   "event-coverage": "event-coverage-hosting", "marketing-campaigns": "campaigns-franchises",
+  // Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events".
+  hosting: "event-coverage-hosting",
 };
 {
   const live = CHAPTER_NAMES.map(bucketSlug);
@@ -3918,8 +3929,9 @@ function BucketCard({ b, i, onScreen }) {
 // Tyler build (Nov 20 2026): each chapter on #/work shows its top 4 videos by
 // plays, and no video appears twice on the page. The Set List picks are claimed
 // first (they sit at the bottom but are the page's headline work), then the
-// campaign chapters in page order, then the Hosting mirror (whose rows all live
-// in some campaign too, so it only gets what the campaigns did not show).
+// other chapters in page order, then the Edits mirror (whose rows all live in
+// some other chapter too, so it only gets what those did not show). The hosting
+// rows merged into Event Coverage / Hosting (ev.mirror) never make its tiles.
 // "Additional (N)" = the chapter's videos not shown as tiles; links to its page.
 const reelKey = (r) => r.postUrl || r.title;
 let _workChapters = null;
@@ -3928,7 +3940,7 @@ const workChapters = () => {
   const seen = new Set(SET_LIST_FEATURED.map(x => reelKey(x.reel)));
   const pick = (g) => {
     const tiles = [];
-    const all = g.playlists.flatMap(ev => ev.reels);
+    const all = g.playlists.filter(ev => g.mirror || !ev.mirror).flatMap(ev => ev.reels);
     for (const r of [...all].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))) {
       if (tiles.length >= 4) break;
       if (seen.has(reelKey(r))) continue;
@@ -4306,8 +4318,9 @@ function BucketPage({ bucket }) {
       </FadeIn>
       {b.playlists.map((ev, si) => {
         // Sub-header tier (Nov 26 2026): the year on Event Coverage, the
-        // campaign family on Campaigns / Franchises, Miles's three groups (with
-        // his intro lines) on Hosting. Printed where the label changes. The
+        // campaign family on Campaigns / Franchises, and after the years on
+        // Event Coverage / Hosting his two other hosting groups (with his intro
+        // lines; merged Nov 27 2026). Printed where the label changes. The
         // section under a sub-header sits tight to it so the label reads as
         // its heading, not as the tail of the section above.
         const prev = b.playlists[si - 1];
@@ -4320,12 +4333,12 @@ function BucketPage({ bucket }) {
                 {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
               </div>
             )}
-            {b.name === CH_EC ? (
+            {b.name === CH_EC && !ev.mirror ? (
               <EventStripSection ev={ev} chSlug={b.slug} tight={!!head}
                 swipe={openKey === `strip:${si}`}
                 onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
             ) : (
-              <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug} tight={!!head}
+              <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror || !!ev.mirror} chSlug={b.slug} tight={!!head}
                 onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
             )}
           </Fragment>
