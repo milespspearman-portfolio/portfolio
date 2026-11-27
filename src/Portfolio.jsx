@@ -1210,7 +1210,7 @@ const CHAPTER_OF = {
   "Artist Spotlights": CH_CAMPAIGNS,
   "You Asked We Answered Creative Cloud Series": CH_CAMPAIGNS,
   "Always-On": "In-House Productions",
-  "Photoshop Archives": "In-House Productions",
+  "Photoshop Archives": CH_CAMPAIGNS,                // Nov 27 2026: his campaign list ends "Phtoshop Archives"
   "Adobe MAX Product Demos": "In-House Productions",
   "’25 MAX Customer Stories": "In-House Productions",
   "’26 Adobe For All": "In-House Productions",
@@ -1393,17 +1393,24 @@ const sectionStats = (base, reels) => {
 // Sub-header tier inside a chapter (Nov 26 2026). Event Coverage: the year, read
 // from the playlist key ("’24 ..." is 2024), oldest first (Miles: "chronological"),
 // then each event's first post date inside the year. Never hand-ordered.
-// Campaigns / Franchises: Talent Spotlights, then You Asked We Answered, by plays
-// inside each. The hosting groups (hostedSections) carry their own sub-groups onto
-// Event Coverage / Hosting, after the years.
-const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["Talent Spotlights", "You Asked We Answered"] };
+// Campaigns / Franchises (Nov 27 2026, Miles: "portfolio by campaign yes once you
+// tal into campaign . and it will then be organized by year", then "YAWA will be up
+// on top,", "Be You Talent Spotlight Season 5 will be below with each season
+// separating", "Coolest Job", "Phtoshop Archives"): his four families in his order.
+// Inside a family, newest year first, then newest first post; the seasons stay
+// together (each its own block, newest season first) ahead of Artist Spotlights.
+// The site has Seasons 1 to 3 and the codename stays private (Miles Jul 4), so the
+// family label stays "Talent Spotlights". The hosting groups (hostedSections) carry
+// their own sub-groups onto Event Coverage / Hosting, after the years.
+const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["You Asked We Answered", "Talent Spotlights", "Coolest Job", "Photoshop Archives"] };
 const SUBGROUP_OF = {
   "Employee Spotlights: Season 1": "Talent Spotlights",
   "Employee Spotlights: Season 2": "Talent Spotlights",
   "Employee Spotlights: Season 3": "Talent Spotlights",
   "Artist Spotlights": "Talent Spotlights",
-  "Sarah & Navin": "Talent Spotlights",
+  "Sarah & Navin": "Coolest Job",
   "You Asked We Answered Creative Cloud Series": "You Asked We Answered",
+  "Photoshop Archives": "Photoshop Archives",
 };
 {
   for (const [k, v] of Object.entries(CHAPTER_OF)) if (v === CH_CAMPAIGNS && !SUBGROUP_OF[k]) throw new Error(`SUBGROUP_OF has no sub-header for "${k}".`);
@@ -1423,6 +1430,9 @@ const firstPost = (sec) => {
   const ds = (own.length ? own : sec.reels).map(reelDate).filter(Boolean);
   return ds.length ? Math.min(...ds) : Infinity;
 };
+// "each season separating": the numbered seasons sort as one run, ahead of the
+// family's other playlists, so a newer non-season playlist can't split them.
+const seasonRank = (sec) => (/: Season \d+$/.test(sec.event) ? 0 : 1);
 const subgroupOf = (chapter, sec) =>
   chapter === CH_EC ? String(eventYear(sec))
   : chapter === CH_CAMPAIGNS ? SUBGROUP_OF[sec.event] || null
@@ -1471,7 +1481,7 @@ const shelfStats = () => {
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
     if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
-    else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || b.totalPlays - a.totalPlays);
+    else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || seasonRank(a) - seasonRank(b) || eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
     // Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events".
@@ -4324,14 +4334,16 @@ function BucketPage({ bucket }) {
         // Event Coverage / Hosting his two other hosting groups (with his intro
         // lines; merged Nov 27 2026). Printed where the label changes. The
         // section under a sub-header sits tight to it so the label reads as
-        // its heading, not as the tail of the section above.
+        // its heading, not as the tail of the section above. A label that would
+        // only repeat the title under it (Photoshop Archives) keeps the divider
+        // and drops the words.
         const prev = b.playlists[si - 1];
         const head = ev.subgroup && (!prev || prev.subgroup !== ev.subgroup) ? ev.subgroup : null;
         return (
           <Fragment key={`${ev.subgroup || ""}|${ev.event}`}>
             {head && (
               <div style={si === 0 ? { margin: "28px 0 0" } : { margin: "72px 0 0", paddingTop: 28, borderTop: `1px solid ${C.border}` }}>
-                <h2 style={{ fontFamily: F, fontSize: 12, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.16em", margin: 0 }}>{head}</h2>
+                {head !== (ev.title || ev.event) && <h2 style={{ fontFamily: F, fontSize: 12, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.16em", margin: 0 }}>{head}</h2>}
                 {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
               </div>
             )}
