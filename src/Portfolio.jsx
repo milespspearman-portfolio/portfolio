@@ -82,11 +82,12 @@ const playsLabel = (r) => r.plays || "N/A";
 // Platform name from a reel's post URL — link labels say the real source.
 // Nov 1 2026: Frame.io review links (f.io short links) were falling through to
 // "Instagram"; they name their own host now.
-const platformOf = (r) => r.postUrl?.includes("linkedin.com") ? "LinkedIn" : (r.postUrl?.includes("youtu") ? "YouTube" : (/\/\/(f\.io|([^/]*\.)?frame\.io)\//.test(r.postUrl || "") ? "Frame.io" : "Instagram"));
+const platformOf = (r) => r.postUrl?.includes("linkedin.com") ? "LinkedIn" : (r.postUrl?.includes("youtu") ? "YouTube" : (r.postUrl?.includes("tiktok.com") ? "TikTok" : (/\/\/(f\.io|([^/]*\.)?frame\.io)\//.test(r.postUrl || "") ? "Frame.io" : "Instagram")));
 // Miles Jul 6: bare "@adobe" is vague now that LinkedIn/YouTube reels carry
 // source tags — IG handles get an explicit " IG" suffix at display time.
 // Data subs stay verbatim; likes/date parsing is untouched.
-const handleTag = (r) => r.sub.split(" · ")[0] + (r.postUrl?.includes("instagram.com") ? " IG" : "");
+// Nov 27 2026: TikTok posts get " TikTok" the same way.
+const handleTag = (r) => r.sub.split(" · ")[0] + (r.postUrl?.includes("instagram.com") ? " IG" : (r.postUrl?.includes("tiktok.com") ? " TikTok" : ""));
 const subTag = (r) => { const p = r.sub.split(" · "); return [handleTag(r), ...p.slice(1)].join(" · "); };
 const fmtPlays = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(Math.round(n));
 
@@ -731,6 +732,9 @@ const CASE_TEXTS = {
 // `capabilities`, because it is filled from Miles's own What I Do card bodies.)
 // The "artist" on a playlist = the brands it published to, derived from each reel's handle
 const handlesOf = (ev) => [...new Set(ev.reels.map(r => handleTag(r)))].join(", ");
+// Where a whole project was posted, when its rows can't say it themselves. Nov 27 2026, Miles: "also YAWA is
+// posted on @AdobeCreativeCloud Instagram and Tiktok". The rows link the TikTok posts; the Instagram links are owed.
+const EVENT_POSTED = { "You Asked We Answered Creative Cloud Series": "@adobecreativecloud Instagram and TikTok" };
 
 // Transport icons
 const IcPlay = ({ s = 14, c = C.bg }) => <svg width={s} height={s} viewBox="0 0 16 16" style={{ fill: c }} aria-hidden="true"><path d="M4 1.5l10.5 6.5L4 14.5z" /></svg>;
@@ -911,22 +915,26 @@ const portfolio = [
     // so the sub carries the year only until he sends the publish dates; no public post URLs yet ("i need to share
     // the published but its going to take a minute so keep that for now"), so plays stay blank ("we can find the
     // data on those later", Nov 1) and the link opens the Frame.io share.
+    // Nov 27 2026, his words: "also YAWA is posted on @AdobeCreativeCloud Instagram and Tiktok". Ten of the twelve
+    // are in the account's TikTok playlist "You Asked, We Answered" (read Nov 27 2026): those rows carry the TikTok
+    // link, publish date, likes and plays. Still owed: the Instagram links and plays for all twelve, and any post
+    // for the two carousels, which keep the Frame.io link and the year-only sub until then.
     event: "You Asked We Answered Creative Cloud Series",
     reels: [
-      { title: "’26 YAWA: Creative Cloud SVG Import", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/CC-SVG-Import.mp4", postUrl: "https://f.io/nhcjVEkP" },
-      { title: "’26 YAWA: Creative Cloud Enhanced Font Browser", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/CC-Enhanced-Font-Browser.mp4", postUrl: "https://f.io/h2_Eslan" },
-      { title: "’26 YAWA: Photoshop Selection Tools", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/PS-Selection-Tools.mp4", postUrl: "https://f.io/GuZj9OHY" },
-      { title: "’26 YAWA: Photoshop Dynamic Text", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/PS-Dynamic-Text.mp4", postUrl: "https://f.io/Hsrka0r5" },
-      { title: "’26 YAWA: Photoshop Adjustment Layers", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/PS-Adjustment-Layers.mp4", postUrl: "https://f.io/cD8hAYcv" },
-      { title: "’26 YAWA: Lightroom Assisted Culling", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/LR-Assisted-Culling.mp4", postUrl: "https://f.io/a5uIgObZ" },
+      { title: "’26 YAWA: Creative Cloud SVG Import", sub: "@adobecreativecloud · 670 likes · Oct 2, 2026", plays: "62.9K", mp4: "/reels/2026/YAWA/CC-SVG-Import.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7692195136595430669" },
+      { title: "’26 YAWA: Creative Cloud Enhanced Font Browser", sub: "@adobecreativecloud · 429 likes · Sep 17, 2026", plays: "33.4K", mp4: "/reels/2026/YAWA/CC-Enhanced-Font-Browser.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7686548691028659470" },
+      { title: "’26 YAWA: Photoshop Selection Tools", sub: "@adobecreativecloud · 15 likes · Aug 25, 2026", plays: "961", mp4: "/reels/2026/YAWA/PS-Selection-Tools.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7678073698619870477" },
+      { title: "’26 YAWA: Photoshop Dynamic Text", sub: "@adobecreativecloud · 511 likes · Sep 3, 2026", plays: "78.8K", mp4: "/reels/2026/YAWA/PS-Dynamic-Text.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7681404792299621645" },
+      { title: "’26 YAWA: Photoshop Adjustment Layers", sub: "@adobecreativecloud · 721 likes · Sep 18, 2026", plays: "52.7K", mp4: "/reels/2026/YAWA/PS-Adjustment-Layers.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7686905650382753038" },
+      { title: "’26 YAWA: Lightroom Assisted Culling", sub: "@adobecreativecloud · 25 likes · Aug 21, 2026", plays: "1.3K", mp4: "/reels/2026/YAWA/LR-Assisted-Culling.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7676542362201492749" },
       // carousel: the slides stitched into one video, the NFL treatment (Nov 4 2026, his words: "like we did with nfl")
       { title: "’26 YAWA: Lightroom Distraction Removal", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/LR-Distraction-Removal.mp4", postUrl: "https://f.io/Eix3c_4Z" },
-      { title: "’26 YAWA: Lightroom Improved Search", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/LR-Improved-Search.mp4", postUrl: "https://f.io/ES8Eputp" },
-      { title: "’26 YAWA: Design Smart File Naming", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/Design-Smart-File-Naming.mp4", postUrl: "https://f.io/XhJsJOQa" },
-      { title: "’26 YAWA: Design Align Tools", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/Design-Align-Tools.mp4", postUrl: "https://f.io/ASLTCKfj" },
+      { title: "’26 YAWA: Lightroom Improved Search", sub: "@adobecreativecloud · 283 likes · Sep 30, 2026", plays: "28.8K", mp4: "/reels/2026/YAWA/LR-Improved-Search.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7691416441756667150" },
+      { title: "’26 YAWA: Design Smart File Naming", sub: "@adobecreativecloud · 669 likes · Sep 11, 2026", plays: "156.9K", mp4: "/reels/2026/YAWA/Design-Smart-File-Naming.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7684400847710604557" },
+      { title: "’26 YAWA: Design Align Tools", sub: "@adobecreativecloud · 23 likes · Aug 27, 2026", plays: "1.4K", mp4: "/reels/2026/YAWA/Design-Align-Tools.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7678826507531324685" },
       // carousel: the slides stitched into one video, the NFL treatment (Nov 4 2026, his words: "like we did with nfl")
       { title: "’26 YAWA: Premiere Pro Effects & Transitions", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/Video-Pr-Effects-Transitions.mp4", postUrl: "https://f.io/oSOcbyAz" },
-      { title: "’26 YAWA: After Effects 3D Depth", sub: "You Asked We Answered · 2026", plays: "", mp4: "/reels/2026/YAWA/Video-Ae-3D-Depth.mp4", postUrl: "https://f.io/_0qNY-eM" },
+      { title: "’26 YAWA: After Effects 3D Depth", sub: "@adobecreativecloud · 656 likes · Aug 31, 2026", plays: "37K", mp4: "/reels/2026/YAWA/Video-Ae-3D-Depth.mp4", postUrl: "https://www.tiktok.com/@adobecreativecloud/video/7680293324325932301" },
     ],
   },
   {
@@ -1120,7 +1128,11 @@ const bucketSlug = (b) => b.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 
 // Bucket order first, most recent projects first within each (Miles's call).
 // Off the Clock keeps his authored order: Miles Music Media, then Miles.Spearman.
-const reelDate = (r) => Date.parse(r.sub.split(" · ").pop()) || 0;
+// A bare year ("2026") is ISO to Date.parse: Jan 1 UTC, which is Dec 31 of the year before in US time.
+// Year-only subs count for the year and for order, and stay out of the posting window (reelDay).
+const subDate = (r) => (r.sub.split(" · ").pop() || "").trim();
+const reelDate = (r) => { const s = subDate(r); return /^\d{4}$/.test(s) ? new Date(+s, 0, 1).getTime() : (Date.parse(s) || 0); };
+const reelDay = (r) => /^\d{4}$/.test(subDate(r)) ? 0 : reelDate(r);
 // Sep 22 2026, Miles: the "Making B2B Social Friendly" pinned playlist is out; retired for good Oct 11 2026 (spec parked in research/PARKED-2026-10-11-b2b-playlist-spec.md).
 portfolio.sort((a, b) => {
   const la = BUCKET_ORDER.indexOf(BUCKET_OF[a.event]), lb = BUCKET_ORDER.indexOf(BUCKET_OF[b.event]);
@@ -1131,7 +1143,7 @@ portfolio.sort((a, b) => {
 
 // Derived stats (computed from the data above, never hand-typed)
 const fmtWindow = (ev) => {
-  const ds = ev.reels.map(reelDate).filter(Boolean);
+  const ds = ev.reels.map(reelDay).filter(Boolean);
   if (!ds.length) return "";
   const a = new Date(Math.min(...ds)), b = new Date(Math.max(...ds));
   const md = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -4131,7 +4143,7 @@ const creditLinesOf = (ev) => {
     .filter(([from, into]) => into === ev.event && ev.reels.some(r => (REEL_HOME.get(r) || {}).event === from))
     .forEach(([from]) => (EVENT_CREDITS[from] || []).forEach(push));
   ev.reels.flatMap(r => reelCreditsOf(r)).forEach(push);
-  const handles = handlesOf(ev);
+  const handles = EVENT_POSTED[ev.event] || handlesOf(ev);
   if (handles) push(`Posted on: ${handles}`);
   return lines;
 };
