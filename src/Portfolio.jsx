@@ -3982,6 +3982,9 @@ function BucketIntro({ bucket }) {
 // One big video. Closed = full-bleed poster with a play circle. Open = the
 // real player in the same frame, so the page does not jump. Only one is ever
 // open on the page (openKey lives on BucketPage), so only one <video> mounts.
+// Under a video whose plays read N/A (VideoBlock and the Event Coverage strip).
+const NA_NOTE = "LinkedIn and Instagram carousel posts don't publish view counts, so those show N/A.";
+
 function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
   const [h, setH] = useState(false);
   const desc = REEL_DESCS[reel.title] || "";
@@ -4038,8 +4041,7 @@ function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
           </>
         )}
         {!reel.plays && (
-          <p style={{ fontFamily: F, fontSize: 13, color: C.gray, lineHeight: 1.5, margin: "8px 0 0", maxWidth: "56ch" }}>
-            LinkedIn and Instagram carousel posts don't publish view counts, so those show N/A.</p>
+          <p style={{ fontFamily: F, fontSize: 13, color: C.gray, lineHeight: 1.5, margin: "8px 0 0", maxWidth: "56ch" }}>{NA_NOTE}</p>
         )}
         <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
           <a href={reel.postUrl} target="_blank" rel="noopener noreferrer"
@@ -4056,18 +4058,29 @@ function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
   );
 }
 
-// The CREDITS block, Tyler's shape: the word, then labeled lines. Locked facts
-// only (his pick b) — his own role, the agency lines already on file, the
-// accounts the work was posted on, and the per-video crew, deduped so a name
-// who cut four videos in this project is named once.
-function CreditsBlock({ ev }) {
+// A section's credit lines. Locked facts only (his pick b): his own role, the
+// agency lines already on file, the per-video crew, then the accounts the work
+// was posted on, deduped so a name who cut four videos in this project is named
+// once. A merged section (London inside '25 MAX) also carries the merged
+// playlist's agency line, but only while that playlist's rows are in it, so
+// the Workhouse credit that sat on the live London section is not lost.
+const creditLinesOf = (ev) => {
   const lines = [];
-  if (ev.role) lines.push(`${ev.role}: Miles Spearman`);
-  (EVENT_CREDITS[ev.event] || []).forEach(l => lines.push(l));
-  const crew = [...new Set(ev.reels.flatMap(r => reelCreditsOf(r)))].filter(l => !lines.includes(l));
-  crew.forEach(l => lines.push(l));
+  const push = (l) => { if (!lines.includes(l)) lines.push(l); };
+  if (ev.role) push(`${ev.role}: Miles Spearman`);
+  (EVENT_CREDITS[ev.event] || []).forEach(push);
+  Object.entries(SECTION_MERGE)
+    .filter(([from, into]) => into === ev.event && ev.reels.some(r => (REEL_HOME.get(r) || {}).event === from))
+    .forEach(([from]) => (EVENT_CREDITS[from] || []).forEach(push));
+  ev.reels.flatMap(r => reelCreditsOf(r)).forEach(push);
   const handles = handlesOf(ev);
-  if (handles) lines.push(`Posted on: ${handles}`);
+  if (handles) push(`Posted on: ${handles}`);
+  return lines;
+};
+
+// The CREDITS block, Tyler's shape: the word, then the labeled lines above.
+function CreditsBlock({ ev }) {
+  const lines = creditLinesOf(ev);
   if (!lines.length) return null;
   return (
     <div style={{ margin: "40px 0 0", paddingTop: 22, borderTop: `1px solid ${C.border}` }}>
@@ -4132,6 +4145,69 @@ function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tig
   );
 }
 
+// One Event Coverage event (spec 2026-11-26 §6.3, his layout): the header,
+// the credit lines under it the way the live playlist header carries them,
+// then one swipe strip of the event's videos. The group a video sits in
+// (Coolest Job Series, Creator Assignments...) rides along as the strip's
+// eyebrow, so the categories survive without a grid. Case text, where one is
+// on file, follows the strip. `swipe` belongs to the page: one strip open at a
+// time is one <video> on the route.
+function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false }) {
+  const headOf = new Map();
+  let cur = null;
+  ev.reels.forEach((r, n) => { if (ev.heads && ev.heads[n]) cur = ev.heads[n]; headOf.set(r, cur); });
+  // Same role rule as the grid: a merged row (London inside '25 MAX) keeps its own.
+  const roleOf = (r) => {
+    const home = SECTION_MERGE[(REEL_HOME.get(r) || {}).event] ? REEL_HOME.get(r) : null;
+    return r.role || (home && home.role) || ev.role || (REEL_HOME.get(r) || {}).role || "";
+  };
+  const credits = creditLinesOf(ev);
+  return (
+    <section style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
+      <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
+      {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
+      {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
+      <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: 0, fontVariantNumeric: "tabular-nums" }}>
+        {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
+      </p>
+      {credits.map(line => (
+        <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
+      ))}
+      <div style={{ marginTop: 8 }}>
+        <SwipeStrip reels={ev.reels} accent={TL_CAT["Event Coverage"].accent} swipe={swipe} onSwipe={onSwipe} centered
+          eyebrowOf={r => headOf.get(r)}
+          bylineOf={r => {
+            const role = roleOf(r);
+            if (!role && !roleChipsOf(r).length) return null;
+            return (
+              <>
+                <CreditChip reel={r} md />
+                {role && <span style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{role}</span>}
+              </>
+            );
+          }}
+          feedHref={chSlug ? (r => `#/work/${chSlug}/watch/${slugify(r.title)}`) : undefined}
+          extraOf={r => {
+            const why = REEL_WHY[r.title] || null;
+            if (!why && r.plays) return null;
+            return (
+              <>
+                {why && <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "8px 0 0" }}>{why[0]}</p>}
+                {why && <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "3px 0 0" }}>{why[1]}</p>}
+                {!r.plays && <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "8px 0 0" }}>{NA_NOTE}</p>}
+              </>
+            );
+          }} />
+      </div>
+      {CASE_TEXTS[ev.event] ? (
+        <Prose text={CASE_TEXTS[ev.event]} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
+      ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
+        <Prose text={MAX_CASE_PARAS} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
+      )}
+    </section>
+  );
+}
+
 function BucketPage({ bucket }) {
   const b = shelfStats().find(x => x.name === bucket);
   // One open video for the WHOLE page = one <video> mounted, ever.
@@ -4165,8 +4241,14 @@ function BucketPage({ bucket }) {
                 {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
               </div>
             )}
-            <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug} tight={!!head}
-              onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
+            {b.name === "Event Coverage" ? (
+              <EventStripSection ev={ev} chSlug={b.slug} tight={!!head}
+                swipe={openKey === `strip:${si}`}
+                onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
+            ) : (
+              <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug} tight={!!head}
+                onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
+            )}
           </Fragment>
         );
       })}
