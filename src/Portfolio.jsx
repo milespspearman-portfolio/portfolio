@@ -1448,6 +1448,14 @@ const shelfStats = () => {
     dst.reels.push(...src.reels);
     list.splice(list.indexOf(src), 1);
   }
+  // Nov 27 2026, Miles: "portfolio off the clock keep to 15". The 15 most-played videos
+  // across the chapter stay, each playlist keeping its authored order; a playlist left
+  // empty drops (the filter in the map below).
+  {
+    const otc = secs["Off the Clock"] || [];
+    const keep = new Set(otc.flatMap(x => x.reels).sort((a, b) => playsNum(b.plays) - playsNum(a.plays)).slice(0, 15));
+    for (const x of otc) x.reels = x.reels.filter(r => keep.has(r));
+  }
   for (const list of Object.values(secs)) for (const x of list) {
     const g = groupSection(x.base.event, x.reels);
     x.reels = g.reels; x.heads = g.heads;
