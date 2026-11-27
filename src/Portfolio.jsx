@@ -4392,7 +4392,7 @@ function Nav({ route }) {
               mobile tab bar's word for the same page (panel review Aug 10).
               Oct 11 2026: "What I Do" left the menu at his yes; four links now
               (Work, About, Timeline, Feed). The #what-i-do section left in the Tyler build (Nov 20 2026). */}
-          {[["Home", "#", false], ["Work", "#/work", false], ["About", "#about", false], ["Timeline", "#/timeline", false], ["Feed", "#/feed", false]].map(([label, href, ext]) => (
+          {[["Home", "#", false], ["Work", "#/work", false], ["Timeline", "#/timeline", false], ["Feed", "#/feed", false]].map(([label, href, ext]) => (
             <a key={label} href={href} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} {...(route && TAB_FOR_ROUTE[route.kind] === href ? { "aria-current": "page" } : {})} style={{ fontFamily: F, fontSize: 13, fontWeight: 500, color: route && TAB_FOR_ROUTE[route.kind] === href ? C.white : C.gray, textDecoration: "none", transition: "color 0.2s" }}
               onMouseEnter={e => e.target.style.color = C.white}
               onMouseLeave={e => e.target.style.color = e.target.getAttribute("aria-current") ? C.white : C.gray}
@@ -4440,6 +4440,9 @@ function Nav({ route }) {
 // I Do left the menu (his yes); the section and its #/kind/* pages stay, and a
 // kind page lights Work. Home lights none.
 // The feed is hidden (no tab of its own), so it lights none.
+// Nov 27 2026 (Miles): "remove the About from my header the home button goes
+// to the same one". About left the top bar and this tab bar; the footer keeps
+// its About link, and the #about section on Home stays.
 const TAB_FOR_ROUTE = { home: "#", work: "#/work", bucket: "#/work", case: "#/work", chapterfeed: "#/work", timeline: "#/timeline", feed: "#/feed" };
 function MobileTabBar({ route }) {
   const tabs = [
@@ -4447,7 +4450,6 @@ function MobileTabBar({ route }) {
     // so the new page needs a tab of its own to be reachable).
     ["Home", "#", "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"],
     ["Work", "#/work", "M4 7.5h16v12H4zM9 7.5V5.5a2 2 0 012-2h2a2 2 0 012 2v2"],
-    ["About", "#about", "M12 11.5a3.4 3.4 0 100-6.8 3.4 3.4 0 000 6.8zM5.5 20c0-3.3 2.9-5.2 6.5-5.2s6.5 1.9 6.5 5.2"],
     ["Timeline", "#/timeline", "M12 3v18M6 7h10M6 12h8M6 17h6"],
     ["Feed", "#/feed", "M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM10 17.5h4"],
   ];
