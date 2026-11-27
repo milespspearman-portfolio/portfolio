@@ -165,7 +165,7 @@ const gradFor = (i) => `linear-gradient(135deg, ${GRADS[i % GRADS.length][0]}, $
 // Oct 11 2026: every line in his noun style ("Creative Director, Producer, Host"), his yes; same words, same order.
 const EVENT_ROLES = {
   "Side Projects": "Host", // Oct 11 2026, his words: Taco Bell x Upworthy "I was just the host"; UC "i did edit" (per-video role on the reel)
-  "’24 IBC Amsterdam": "Creative Director, Producer, Host", // Oct 11 2026, his words (was "Creative Directed, Hosted, & Produced")
+  "’24 IBC Amsterdam": "Creative Director, Producer, Shooter, Editor, Host", // Nov 27 2026, his words: "ibc 2024 -- everything" (same line as '24 NAB, his "did it all" line)
   "’24 MAX Miami": "Creative Director, Producer, Host", // Oct 11 2026, his words (was "Creative Directed, Hosted, & Produced")
   "’24 NAB Vegas": "Creative Director, Producer, Shooter, Editor, Host", // Oct 11 2026, his words ("i did it all, i hosted, edited, produced")
   "’25 Summit Vegas": "Creative Director, Producer, Host",
@@ -181,11 +181,11 @@ const EVENT_ROLES = {
   "Employee Spotlights: Season 2": "Producer, Creative Director",
   "Employee Spotlights: Season 3": "Producer, Creative Director",
   "’26 Summit": "Producer",
-  "’26 NAB Vegas": "Producer",
+  "’26 NAB Vegas": "Producer, Director", // Nov 27 2026, his words: "nab 2026 produced and directed"
   "Artist Spotlights": "Producer, Creative Director",
   "Always-On": "Producer",
   "Photoshop Archives": "Producer",
-  "’25 IBC Amsterdam": "Host, On-Camera Talent",
+  "’25 IBC Amsterdam": "Creative Director, Host", // Nov 27 2026, his words: "ibc 2025 hosted and creative" (was "Host, On-Camera Talent")
   "Brand Partnerships": "Producer, with the in-house team",
   "Adobe × NFL": "Producer, in partnership with the NFL",
   "Adobe MAX Product Demos": "Producer, Creative Director, Coach",
@@ -692,7 +692,7 @@ const CASE_TEXTS = {
     "The 2025 NWSL Creator Club was a partnership between Adobe and the NWSL. The goal: get fans creating with Adobe Express by making team pride the on-ramp.",
     "USWNT star Kelley O'Hara carried it on camera, and a companion piece followed her from the pitch to producing.",
     "My part ran from the pitch to the concept to directing the talent, working with O'Hara and her team alongside a freelance crew.",
-    "The Creator Club reel reached 2.7M plays on @adobe.",
+    "The Creator Club video reached 2.7M plays on @adobe.",
   ],
   // Aug 10, three paragraphs now: a new opener he wrote naming the problem the
   // format solved, his signed Aug-9 body unchanged in the middle, and a closer
@@ -870,7 +870,7 @@ const portfolio = [
       { title: "Coolest Job: Eric", sub: "@adobe · 254 likes · May 14, 2026", plays: "17.4K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2026/Evergreen-Producing/Eric-Coolest-Job_5.14.26.mp4", postUrl: "https://www.instagram.com/p/DYU72ovgswY/" },
       // Oct 6 2026: plays read from the YouTube watch page (viewCount 152). It was blank ("N/A") after the Oct 1 switch from LinkedIn to YouTube, and N/A is only for LinkedIn and IG carousels.
       { title: "’26 Summit: Behind the Scenes of Sneaks", sub: "YouTube · May 29, 2026", plays: "152", role: "Produced & Coached", landscape: true, mp4: "/reels/2026/Summit-2026/BTS-Sneaks-2026.mp4", postUrl: "https://youtu.be/WIrwwJNthxc" },
-      { title: "’26 Summit: Words of Wisdom with Iliza Shlesinger", sub: "YouTube · Apr 30, 2026", plays: "766", role: "Produced & Coached", landscape: true, mp4: "/reels/2026/Summit-2026/Words-of-Wisdom-Iliza.mp4", postUrl: "https://youtu.be/Yppr9COGl0o" },
+      { title: "’26 Summit: Words of Wisdom with Iliza Shlesinger", sub: "YouTube · Apr 30, 2026", plays: "879", role: "Produced & Coached", landscape: true, mp4: "/reels/2026/Summit-2026/Words-of-Wisdom-Iliza.mp4", postUrl: "https://youtu.be/Yppr9COGl0o" },
       { title: "’26 Summit: Anil Chakravarthy Exec Interview", sub: "LinkedIn · Apr 17, 2026", plays: "", role: "Produced, creatively directed & coached", mp4: "/reels/2026/Summit-2026/Anil-Chakravarthy-Pre-Summit.mp4", postUrl: "https://www.linkedin.com/posts/adobe_adobe-summit-anil-chakravarthy-ugcPost-7451028793734926336-5JmJ" },
     ],
   },
@@ -3096,7 +3096,7 @@ const THEME_CSS = `
 }
 :root[data-theme="light"] {
   --c-bg: #FFFFFF; --c-white: #0A0A0A; --c-mint: #0A0A0A; --c-gray: #6B6B6B; --c-darkGray: #ECECEA;
-  --c-glass: rgba(0,0,0,0.04); --c-border: rgba(0,0,0,0.10); --c-goldInk: #A67C00;
+  --c-glass: rgba(0,0,0,0.04); --c-border: rgba(0,0,0,0.10); --c-goldInk: #8A6600;
   --c-ink-rgb: 10,10,10; --c-surface-rgb: 255,255,255; --c-bg-rgb: 255,255,255; --c-hue-ink: 60%; --c-tint: 35%;
   --c-pop: #FFFFFF; --c-shell: #FFFFFF; --c-card: #FFFFFF; --c-line: #DCDCD8; --c-lineHi: #B5B5B0;
   --c-chipLine: #D6D6D2; --c-chipInk: #3A3A3A; --c-meta: #6B6B6B; --c-meta2: #6B6B6B; --c-sub: #4A4A4A;
@@ -4029,7 +4029,7 @@ function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
         {/* Role and plays stay, small, under the video (his pick e). */}
         <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "6px 0 0" }}>
           <CreditChip reel={reel} md />
-          {roleLine && <span style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
+          {roleLine && <span className={roleChipsOf(reel).length ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
           <span style={{ fontFamily: F, fontSize: 13, color: C.gray, fontVariantNumeric: "tabular-nums" }}>{playsLabel(reel)}</span>
         </span>
         <span style={{ display: "block", fontFamily: F, fontSize: 13, color: C.gray, margin: "4px 0 0" }}>{subTag(reel)}</span>
@@ -4182,7 +4182,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false }) {
             return (
               <>
                 <CreditChip reel={r} md />
-                {role && <span style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{role}</span>}
+                {role && <span className={roleChipsOf(r).length ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{role}</span>}
               </>
             );
           }}
@@ -4609,6 +4609,9 @@ export default function Portfolio() {
           .set-grid > * { grid-column: span 1 !important; }
           .cat-bar { font-size: 11px !important; padding: 16px 8px 28px !important; }
           .nav-links { display: none !important; }
+          /* Nov 27 2026, his pick (12b): on a phone the role chips carry the role;
+             the role line under them repeats it, so it hides where chips exist. */
+          .role-dup { display: none !important; }
           /* Phones: the row-level IG link costs the title cell ~44px it can't
              spare, and the transport bar already carries the IG CTA. */
           .tracklist-ig { display: none !important; }
@@ -4670,7 +4673,6 @@ export default function Portfolio() {
         }} />
 
         <Nav route={route} />
-        <MobileTabBar route={route} />
 
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
@@ -4846,9 +4848,16 @@ export default function Portfolio() {
         </div>
 
         {/* ===== FOOTER ===== */}
-        <footer className="m-foot" style={{ padding: "32px clamp(24px, 5vw, 80px)", borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "center" }}>
+        <footer className="m-foot" style={{ padding: "32px clamp(24px, 5vw, 80px)", borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          {/* Nov 27 2026, his words: "add work about contact". */}
+          <span className="foot-links" style={{ display: "flex", gap: 8 }}>
+            {[["Work", "#/work"], ["About", "#about"], ["Contact", "mailto:milespspearman@gmail.com"]].map(([label, href]) => (
+              <a key={label} href={href} style={{ fontFamily: F, fontSize: 13, fontWeight: 500, color: C.gray, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px" }}>{label}</a>
+            ))}
+          </span>
           <span style={{ fontFamily: F, fontSize: 12, color: C.gray }}>© 2026 Miles Spearman</span>
         </footer>
+        <MobileTabBar route={route} />
       </div>
     </>
   );
