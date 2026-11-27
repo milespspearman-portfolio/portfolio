@@ -1173,28 +1173,28 @@ const SHELF_HOSTING = "Hosting"; // same label as the Feed door he approved Oct 
 // playlist with no chapter fails `npm run build`. BUCKET_OF stays: the timeline,
 // the Feed doors and the Off the Clock fence still read it.
 const CHAPTER_OF = {
-  "’24 MAX Miami": "MAX",
-  "’25 MAX LA": "MAX",
-  "’25 MAX London": "MAX",
-  "’25 Summit Vegas": "Summit",
-  "’26 Summit": "Summit",
-  "’24 NAB Vegas": "NAB",
-  "’25 NAB Vegas": "NAB",
-  "’26 NAB Vegas": "NAB",
-  "’24 IBC Amsterdam": "IBC",
-  "’25 IBC Amsterdam": "IBC",
-  "Employee Spotlights: Season 1": "Talent Spotlights",
-  "Employee Spotlights: Season 2": "Talent Spotlights",
-  "Employee Spotlights: Season 3": "Talent Spotlights",
-  "Artist Spotlights": "Talent Spotlights",
-  "You Asked We Answered Creative Cloud Series": "You Asked We Answered",
+  "’24 MAX Miami": "Event Coverage",
+  "’25 MAX LA": "Event Coverage",
+  "’25 MAX London": "Event Coverage",
+  "’25 Summit Vegas": "Event Coverage",
+  "’26 Summit": "Event Coverage",
+  "’24 NAB Vegas": "Event Coverage",
+  "’25 NAB Vegas": "Event Coverage",
+  "’26 NAB Vegas": "Event Coverage",
+  "’24 IBC Amsterdam": "Event Coverage",
+  "’25 IBC Amsterdam": "Event Coverage",
+  "Employee Spotlights: Season 1": "Marketing Campaigns",
+  "Employee Spotlights: Season 2": "Marketing Campaigns",
+  "Employee Spotlights: Season 3": "Marketing Campaigns",
+  "Artist Spotlights": "Marketing Campaigns",
+  "You Asked We Answered Creative Cloud Series": "Marketing Campaigns",
   "Always-On": "In-House Productions",
   "Photoshop Archives": "In-House Productions",
   "Adobe MAX Product Demos": "In-House Productions",
   "’25 MAX Customer Stories": "In-House Productions",
   "’26 Adobe For All": "In-House Productions",
-  "Brand Partnerships": "Brand Collabs",
-  "Adobe × NFL": "Brand Collabs",
+  "Brand Partnerships": "In-House Productions",
+  "Adobe × NFL": "In-House Productions",
   "Side Projects": "Brand Collabs",
   "The College Tour": "Brand Collabs",
   "Miles Music Media": "Off the Clock",
@@ -1203,16 +1203,20 @@ const CHAPTER_OF = {
 };
 // The chapter names, in no order (the page sorts them by plays). Hosting is the
 // mirror chapter built from hostedSections(); the last two always sit at the end.
-const CHAPTER_NAMES = ["MAX", "Summit", "NAB", "IBC", "Talent Spotlights", "You Asked We Answered", "In-House Productions", SHELF_HOSTING, "Brand Collabs", "Off the Clock"];
+// Regroup (Nov 26 2026, Miles): MAX, Summit, NAB and IBC fold into Event Coverage;
+// the one-off productions (Brand Partnerships, Adobe × NFL) join In-House
+// Productions; Talent Spotlights and You Asked We Answered become Marketing
+// Campaigns. Old chapter slugs redirect (OLD_CHAPTER_SLUGS, near the router).
+const CHAPTER_NAMES = ["Event Coverage", "In-House Productions", "Marketing Campaigns", SHELF_HOSTING, "Brand Collabs", "Off the Clock"];
 const CHAPTER_TAIL = ["Brand Collabs", "Off the Clock"];
 // Row-level moves (the playlist rows themselves stay where they are in portfolio).
 // section = the event header the row sits under inside its new chapter. A section
 // that names an existing playlist joins it; any other name is its own section.
 const ROW_CHAPTER = {
-  "’25 MAX: Navin’s Coolest Job": { chapter: "Talent Spotlights", section: "Sarah & Navin" },
-  "’25 MAX: Sarah Shen’s Coolest Job": { chapter: "Talent Spotlights", section: "Sarah & Navin" },
-  "Coolest Job: Eric": { chapter: "MAX", section: "’25 MAX LA" },
-  "Coolest Job: Tongyu": { chapter: "MAX", section: "’25 MAX LA" },
+  "’25 MAX: Navin’s Coolest Job": { chapter: "Marketing Campaigns", section: "Sarah & Navin" },
+  "’25 MAX: Sarah Shen’s Coolest Job": { chapter: "Marketing Campaigns", section: "Sarah & Navin" },
+  "Coolest Job: Eric": { chapter: "Event Coverage", section: "’25 MAX LA" },
+  "Coolest Job: Tongyu": { chapter: "Event Coverage", section: "’25 MAX LA" },
   "San Jose Semaphore": { chapter: "In-House Productions", section: "San Jose Semaphore" },
   "Cracking the Semaphore Code": { chapter: "In-House Productions", section: "San Jose Semaphore" },
 };
@@ -1271,23 +1275,56 @@ const kindOf = (ev) => {
   }
 }
 
-// Hosting is a MIRROR shelf (the Cut by Me pattern above): one section per home
-// playlist, holding only the reels Miles hosted. "Hosted" = reelRoleTabs(r)[3],
-// the same test the Feed's Hosting door runs, so the site has one definition.
+// Hosting is a MIRROR shelf (the Cut by Me pattern above), holding only the reels
+// Miles hosted. "Hosted" = reelRoleTabs(r)[3], the same test the Feed's Hosting
+// door runs, so the site has one definition.
+// Sub-groups (Nov 26 2026): Miles's three, in his order, his intros verbatim
+// (spec §5). Derived from the tags, never hand-picked: Event Coverage = a hosted
+// row whose chapter is Event Coverage (ROW_CHAPTER moves count); Talent & Creative
+// = outside it, with the Concept/Script code; Talent Only = every other hosted
+// row (one with D/P/E but no Concept/Script lands here too). A section (one event,
+// same header and merge rules as its chapter page) renders under each sub-group
+// that holds at least one of its hosted rows, rows filtered to that sub-group.
+// Order: Event Coverage by year then first post (its chapter's order), the other
+// two by plays.
 // LAZY on purpose: reelRoleTabs is a const defined further down this file, and
 // calling it at module load is a TDZ ReferenceError in the browser that
 // `vite build` does not catch. Built on first use, from a component or route.
+const HOSTED_GROUPS = [
+  ["Event Coverage", "I was the creative, the director, and producer on the videos, while also hosting."],
+  ["Talent & Creative", "I was the creative behind the videos you are seeing below. That means I created several concepts, got buy in, and happen to also to be the host of the videos."],
+  ["Talent Only", "Give me a script and a brief and I'll read it."],
+];
+const hostedGroupOf = (r) => chapterOfReel(r) === "Event Coverage" ? "Event Coverage" : reelRoleTabs(r)[0] ? "Talent & Creative" : "Talent Only";
 let _hostedSections = null;
-const hostedSections = () => _hostedSections || (_hostedSections = eventStats.flatMap(ev => {
-  const reels = ev.reels.filter(r => reelRoleTabs(r)[3]);
-  if (!reels.length) return [];
-  const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
-  return [{
-    ...ev, reels, cover: thumbOf(top),
-    totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0),
-    window: fmtWindow({ reels }),
-  }];
-}));
+const hostedSections = () => {
+  if (_hostedSections) return _hostedSections;
+  const secs = new Map(); // "group|section" -> {group, base, reels}
+  for (const ev of eventStats) for (const r of ev.reels) {
+    if (!reelRoleTabs(r)[3]) continue;
+    const mv = ROW_CHAPTER[r.title];
+    const section = mv ? mv.section : SECTION_MERGE[ev.event] || ev.event;
+    const group = hostedGroupOf(r);
+    const k = `${group}|${section}`;
+    if (!secs.has(k)) {
+      const own = eventStats.find(e => e.event === section);
+      const base = own || { ...ev, event: section, homeEvent: ev.event, role: "" };
+      secs.set(k, { group, base: SECTION_TITLES[section] ? { ...base, title: SECTION_TITLES[section] } : base, reels: [] });
+    }
+    secs.get(k).reels.push(r);
+  }
+  const all = [...secs.values()].map(x => {
+    const g = groupSection(x.base.event, x.reels);
+    return { ...sectionStats(x.base, g.reels), heads: g.heads, subgroup: x.group };
+  });
+  return (_hostedSections = HOSTED_GROUPS.flatMap(([name, intro]) => {
+    const list = all.filter(p => p.subgroup === name);
+    list.sort(name === "Event Coverage"
+      ? (a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b)
+      : (a, b) => b.totalPlays - a.totalPlays);
+    return list.map(p => ({ ...p, subgroupIntro: intro }));
+  }));
+};
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
 // rows the player uses, never hand-typed. Card art follows the playlist-cover
@@ -1303,7 +1340,42 @@ const sectionStats = (base, reels) => {
   return { ...base, reels, cover: top ? thumbOf(top) : base.cover,
     totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), window: fmtWindow({ reels }) };
 };
-const NEWEST_FIRST = new Set(["MAX", "Summit", "NAB", "IBC"]);
+// Sub-header tier inside a chapter (Nov 26 2026). Event Coverage: the year, read
+// from the playlist key ("’24 ..." is 2024), oldest first (Miles: "chronological"),
+// then each event's first post date inside the year. Never hand-ordered.
+// Marketing Campaigns: Talent Spotlights, then You Asked We Answered, by plays
+// inside each. Hosting builds its own sub-groups in hostedSections().
+const SUBGROUP_ORDER = { "Marketing Campaigns": ["Talent Spotlights", "You Asked We Answered"] };
+const SUBGROUP_OF = {
+  "Employee Spotlights: Season 1": "Talent Spotlights",
+  "Employee Spotlights: Season 2": "Talent Spotlights",
+  "Employee Spotlights: Season 3": "Talent Spotlights",
+  "Artist Spotlights": "Talent Spotlights",
+  "Sarah & Navin": "Talent Spotlights",
+  "You Asked We Answered Creative Cloud Series": "You Asked We Answered",
+};
+{
+  for (const [k, v] of Object.entries(CHAPTER_OF)) if (v === "Marketing Campaigns" && !SUBGROUP_OF[k]) throw new Error(`SUBGROUP_OF has no sub-header for "${k}".`);
+  for (const mv of Object.values(ROW_CHAPTER)) if (mv.chapter === "Marketing Campaigns" && !SUBGROUP_OF[mv.section]) throw new Error(`SUBGROUP_OF has no sub-header for "${mv.section}".`);
+}
+// A section's year: its playlist key (a row-moved section reads its home playlist's).
+const eventYear = (sec) => {
+  const m = /^’(\d\d)\s/.exec(sec.homeEvent || sec.event);
+  if (m) return 2000 + Number(m[1]);
+  const ds = sec.reels.map(reelDate).filter(Boolean);
+  return ds.length ? new Date(Math.min(...ds)).getFullYear() : 0;
+};
+// First post date of a section's own rows. Rows merged in (’25 MAX London) or
+// moved in (Coolest Job) don't count, so ’25 MAX keeps the LA date.
+const firstPost = (sec) => {
+  const own = sec.reels.filter(r => (REEL_HOME.get(r) || {}).event === sec.event);
+  const ds = (own.length ? own : sec.reels).map(reelDate).filter(Boolean);
+  return ds.length ? Math.min(...ds) : Infinity;
+};
+const subgroupOf = (chapter, sec) =>
+  chapter === "Event Coverage" ? String(eventYear(sec))
+  : chapter === "Marketing Campaigns" ? SUBGROUP_OF[sec.event] || null
+  : null;
 let _shelfStats = null;
 const shelfStats = () => {
   if (_shelfStats) return _shelfStats;
@@ -1318,7 +1390,7 @@ const shelfStats = () => {
     if (!mv) continue;
     const list = (secs[mv.chapter] = secs[mv.chapter] || []);
     let sec = list.find(x => x.base.event === mv.section);
-    if (!sec) list.push(sec = { base: { ...ev, event: mv.section, role: "" }, reels: [] });
+    if (!sec) list.push(sec = { base: { ...ev, event: mv.section, homeEvent: ev.event, role: "" }, reels: [] });
     sec.reels.push(r);
   }
   for (const [from, into] of Object.entries(SECTION_MERGE)) {
@@ -1337,8 +1409,12 @@ const shelfStats = () => {
     const mirror = name === SHELF_HOSTING;
     let playlists = mirror ? hostedSections()
       : (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
-    if (!mirror && NEWEST_FIRST.has(name)) playlists = [...playlists].sort((a, b) => Math.max(0, ...b.reels.map(reelDate)) - Math.max(0, ...a.reels.map(reelDate)));
+    const ord = SUBGROUP_ORDER[name];
+    const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
+    if (!mirror && name === "Event Coverage") playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
+    else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || b.totalPlays - a.totalPlays);
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
+    if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
     const reels = playlists.flatMap(ev => ev.reels);
     const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
     return {
@@ -1490,7 +1566,9 @@ const capBody = (t) => (capabilities.find(c => c.title === t) || {}).body || "";
 const BUCKET_INTROS = {
   [SHELF_HOSTING]: capBody("On-Camera Hosting & Producing"),          // carried over from Hosted on Camera
   [typeLabel("Off the Clock")]: capBody("Staying Busy Off The Clock"), // carried over from Off the Clock
-  // Commercial Event Coverage, In-House Productions, Brand Partnerships: Miles writes these. Nov 7 2026.
+  // Miles's words, byte-verbatim (spec 2026-11-26 §6.4): his note to the builder in parentheses removed, punctuation as he typed it.
+  "Event Coverage": "I have been covering events for major organizations since 2024. The events listed below are listed in chronological order swipe through to see the videos I created for a specific event.",
+  // In-House Productions, Marketing Campaigns: Miles writes these (owed, W2'/W3'). Nov 26 2026.
 };
 
 // ===== DESIGN NORTH STAR (Aug 10 2026) — Miles's three words =====
@@ -2459,68 +2537,125 @@ const nearestChildIdx = (el) => {
 };
 const reelDateStr = (r) => ((r.sub || "").split(" · ").pop() || "").trim();
 
-function TLExpand({ ev, reels, cat, onMinimize }) {
-  const [idx, setIdx] = useState(0);              // active reel (carousel + swipe share it)
-  const [playing, setPlaying] = useState(null);   // carousel: which poster is playing
-  const [view, setView] = useState("carousel");   // "carousel" | "swipe"
+// ── SwipeStrip (Nov 26 2026): the timeline's carousel, extracted so the
+// timeline and Event Coverage run ONE implementation (spec 2026-11-26 §6.3).
+// One strip, two views: carousel = posters with center snap; tap one = swipe
+// view, one full-width slide per reel. Only the ACTIVE slide mounts a <video>
+// (its neighbors show their poster), so a route never holds more than one.
+// `swipe` is owned by the page, so opening one strip's videos closes any other.
+// Timeline: its original geometry, untouched. Event Coverage (`centered`): the
+// first and last cards can sit dead center, ‹ › arrows for a mouse (a mouse
+// can't swipe and the dots aren't buttons), 44px tap targets, and per-reel
+// lines from the caller (group header, role, feed link, why lines).
+function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = false, top = null, actions = null,
+  eyebrowOf, bylineOf, feedHref, extraOf }) {
+  const [idx, setIdx] = useState(0);               // active reel (carousel + swipe share it)
   const scRef = useRef(null);                      // carousel pager
   const swRef = useRef(null);                      // swipe pager
   const rafRef = useRef(0);
   useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
-  // Entering swipe view, jump the pager to the reel you were on in the carousel.
-  useEffect(() => { if (view === "swipe" && swRef.current) { const el = swRef.current; el.scrollLeft = idx * el.clientWidth; } }, [view]);
+  // Entering swipe view, jump the pager to the reel you were on in the carousel;
+  // back in the carousel, center the card you were on in the swipe view.
+  useEffect(() => {
+    if (swipe && swRef.current) { const el = swRef.current; el.scrollLeft = idx * el.clientWidth; }
+    else if (!swipe && scRef.current) { const el = scRef.current, c = el.children[idx]; if (c) el.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - el.clientWidth / 2; }
+  }, [swipe]);
   const track = (ref) => {
     const el = ref.current; if (!el || rafRef.current) return;
     rafRef.current = requestAnimationFrame(() => { rafRef.current = 0; setIdx(nearestChildIdx(el)); });
   };
-  const onCarouselScroll = () => {
-    const el = scRef.current; if (!el || rafRef.current) return;
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = 0;
-      const n = nearestChildIdx(el);
-      setIdx(prev => { if (n !== prev) setPlaying(null); return n; });
-    });
+  const n = reels.length;
+  const at = Math.min(idx, n - 1);
+  const active = reels[at];
+  if (!active) return null;
+  const go = (d) => {
+    const el = (swipe ? swRef : scRef).current, j = at + d, c = el && el.children[j];
+    if (!c) return;
+    el.scrollTo({ left: swipe ? j * el.clientWidth : c.offsetLeft + c.offsetWidth / 2 - el.clientWidth / 2, behavior: "smooth" });
   };
-  const active = reels[Math.min(idx, reels.length - 1)] || reels[0];
-  const desc = active ? (REEL_DESCS[active.title] || "") : "";
+  const tap = centered ? 44 : 40;
+  const desc = REEL_DESCS[active.title] || "";
+  const eyebrow = eyebrowOf ? eyebrowOf(active) : null;
+  const byline = bylineOf ? bylineOf(active) : null;
+  const feed = feedHref ? feedHref(active) : null;
+  const rootAttrs = tlOpen ? { "data-tl-open": "" } : {};
+  const contain = centered ? { containerType: "inline-size" } : null;
+  const roundBtn = { width: tap, height: tap, borderRadius: "50%", border: `1px solid ${C.border}`, background: "rgba(var(--c-surface-rgb),0.5)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", color: C.white, cursor: "pointer", alignItems: "center", justifyContent: "center", lineHeight: 1, zIndex: 5 };
+  // Display comes from the .ss-arrow class (hover + fine pointer only), never inline.
+  const arrows = centered && (
+    <>
+      {at > 0 && (
+        <button className="ss-arrow" onClick={e => { e.stopPropagation(); go(-1); }} aria-label="Previous video"
+          style={{ ...roundBtn, position: "absolute", top: "50%", left: 4, transform: "translateY(-50%)", fontSize: 24 }}>‹</button>
+      )}
+      {at < n - 1 && (
+        <button className="ss-arrow" onClick={e => { e.stopPropagation(); go(1); }} aria-label="Next video"
+          style={{ ...roundBtn, position: "absolute", top: "50%", right: 4, transform: "translateY(-50%)", fontSize: 24 }}>›</button>
+      )}
+    </>
+  );
+  const dots = (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginTop: 12 }}>
+      {reels.map((r, i) => (
+        <span key={r.postUrl} aria-hidden="true" style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, background: i === at ? accent : "rgba(var(--c-ink-rgb),0.25)", transition: "width 0.2s, background 0.2s" }} />
+      ))}
+    </div>
+  );
+  const eyebrowEl = eyebrow && (
+    <span style={{ display: "block", fontFamily: F, fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.14em", textAlign: "center", margin: "0 0 6px" }}>{eyebrow}</span>
+  );
+  const bylineEl = byline && (
+    <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8 }}>{byline}</span>
+  );
+  const pill = { fontFamily: F, fontSize: 12.5, fontWeight: 700, borderRadius: 100, minHeight: tap, boxSizing: "border-box", cursor: "pointer" };
 
   // EXPANDED SWIPE VIEW — full videos, swipe left/right through the project's
   // reels, caption under each. "Minimize" / ✕ returns to the carousel.
-  if (view === "swipe") {
+  if (swipe) {
     return (
-      <div data-tl-open="" style={{ position: "relative", padding: "12px 0 8px" }}>
-        <button onClick={e => { e.stopPropagation(); setView("carousel"); }} aria-label="Back to carousel"
-          style={{ position: "absolute", top: 8, right: 2, width: 40, height: 40, borderRadius: "50%", border: `1px solid ${C.border}`, background: "rgba(var(--c-surface-rgb),0.5)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)", color: C.white, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, lineHeight: 1, zIndex: 5 }}>✕</button>
-        <div ref={swRef} onScroll={() => track(swRef)} className="tl-pager"
-          style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
-          {reels.map((r, i) => {
-            const near = Math.abs(i - idx) <= 1;
-            return (
+      <div {...rootAttrs} style={{ position: "relative", padding: "12px 0 8px", ...contain }}>
+        <button onClick={e => { e.stopPropagation(); onSwipe(false); }} aria-label="Back to carousel"
+          style={{ ...roundBtn, display: "inline-flex", position: "absolute", top: 8, right: 2, fontSize: 14 }}>✕</button>
+        <div style={{ position: "relative" }}>
+          <div ref={swRef} onScroll={() => track(swRef)} className="tl-pager"
+            style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
+            {reels.map((r, i) => (
               <div key={r.postUrl} style={{ flex: "0 0 100%", scrollSnapAlign: "center", display: "flex", justifyContent: "center", alignItems: "center", padding: "0 8px" }}>
-                <div style={{ position: "relative", width: r.landscape ? "min(94%, 380px)" : "min(80%, 260px)", aspectRatio: r.landscape ? "16 / 9" : "9 / 16", borderRadius: 14, overflow: "hidden", background: "#000", boxShadow: i === idx ? "0 12px 40px rgba(0,0,0,0.5)" : "none", opacity: i === idx ? 1 : 0.45, transition: "opacity 0.25s" }}>
+                <div style={{ position: "relative", width: r.landscape ? "min(94%, 380px)" : "min(80%, 260px)", aspectRatio: r.landscape ? "16 / 9" : "9 / 16", borderRadius: 14, overflow: "hidden", background: "#000", boxShadow: i === at ? "0 12px 40px rgba(0,0,0,0.5)" : "none", opacity: i === at ? 1 : 0.45, transition: "opacity 0.25s" }}>
                   {watchOnly(r) ? (
                     <WatchFrame reel={r} radius={14} />
-                  ) : near ? (
-                    <video key={r.postUrl} src={srcOf(r)} poster={thumbOf(r)} controls muted playsInline autoPlay={i === idx}
-                      ref={el => { if (el) { i === idx ? el.play().catch(() => {}) : el.pause(); } }}
+                  ) : i === at ? (
+                    <video key={r.postUrl} src={srcOf(r)} poster={thumbOf(r)} controls muted playsInline autoPlay
+                      ref={el => { if (el) el.play().catch(() => {}); }}
                       style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                   ) : (
                     <img src={thumbOf(r)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                   )}
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
+          {arrows}
         </div>
-        <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 12 }}>
-          {reels.map((r, i) => (
-            <span key={r.postUrl} aria-hidden="true" style={{ width: i === idx ? 18 : 6, height: 6, borderRadius: 3, background: i === idx ? cat.accent : "rgba(var(--c-ink-rgb),0.25)", transition: "width 0.2s, background 0.2s" }} />
-          ))}
-        </div>
+        {dots}
         <div style={{ maxWidth: 420, margin: "12px auto 0", padding: "0 18px" }}>
+          {eyebrowEl}
           <span style={{ display: "block", fontFamily: F, fontSize: 15, fontWeight: 700, color: C.white, lineHeight: 1.25, textAlign: "center" }}>{active.title}</span>
-          <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 4, textAlign: "center" }}>{[`${playsLabel(active)} plays`, reelDateStr(active) || null, `${idx + 1} / ${reels.length}`, "swipe"].filter(Boolean).join(" · ")}</span>
-          {active.postUrl && (
+          <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 4, textAlign: "center" }}>{[`${playsLabel(active)} plays`, reelDateStr(active) || null, `${at + 1} / ${n}`, "swipe"].filter(Boolean).join(" · ")}</span>
+          {bylineEl}
+          {centered ? (
+            <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 18, marginTop: 2 }}>
+              {active.postUrl && (
+                <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
+                  style={{ display: "inline-flex", alignItems: "center", minHeight: tap, fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.mint, textDecoration: "none" }}>
+                  Watch on {platformOf(active)} ↗</a>
+              )}
+              {feed && (
+                <a href={feed} style={{ display: "inline-flex", alignItems: "center", minHeight: tap, fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.gray, textDecoration: "none" }}>
+                  In the feed ↗</a>
+              )}
+            </span>
+          ) : active.postUrl && (
             <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
               style={{ display: "block", fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.mint, textDecoration: "none", marginTop: 8, textAlign: "center" }}>
               Watch on {platformOf(active)} ↗</a>
@@ -2528,54 +2663,75 @@ function TLExpand({ ev, reels, cat, onMinimize }) {
           {desc ? (
             <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "12px 0 0", whiteSpace: "pre-line" }}>{desc}</p>
           ) : null /* Oct 6 2026: no placeholder line. Every other surface shows nothing when a video has no description (the bucket-page rule: "A reel with no entry shows none"). */}
+          {extraOf ? extraOf(active) : null}
         </div>
         <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-          <button onClick={e => { e.stopPropagation(); setView("carousel"); }} aria-label="Minimize to carousel"
-            style={{ fontFamily: F, fontSize: 12.5, fontWeight: 700, color: "#0A0A0A", background: cat.accent, border: "none", borderRadius: 100, padding: "9px 20px", minHeight: 40, cursor: "pointer" }}>
+          <button onClick={e => { e.stopPropagation(); onSwipe(false); }} aria-label="Minimize to carousel"
+            style={{ ...pill, color: "#0A0A0A", background: accent, border: "none", padding: "9px 20px" }}>
             ▲ Minimize</button>
         </div>
       </div>
     );
   }
 
+  const edge = (r) => r.landscape ? "calc(50cqw - min(44cqw, 170px))" : "calc(50cqw - min(35cqw, 125px))";
   return (
-    <div data-tl-open="" style={{ position: "relative", padding: "16px 0 8px" }}>
-      <TLMinimizeX onMinimize={onMinimize} />
-      <div ref={scRef} onScroll={onCarouselScroll} className="tl-pager"
-        style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", padding: "0 18%", scrollbarWidth: "none" }}>
-        {reels.map((r, i) => (
-          <div key={r.postUrl} style={{ flex: r.landscape ? "0 0 88%" : "0 0 70%", maxWidth: r.landscape ? 340 : 250, scrollSnapAlign: "center", display: "flex", justifyContent: "center", alignItems: "center" }}>
-            <div style={{ position: "relative", width: "100%", aspectRatio: r.landscape ? "16 / 9" : "9 / 16", borderRadius: 14, overflow: "hidden", background: "#000", boxShadow: i === idx ? "0 12px 40px rgba(0,0,0,0.5)" : "none", opacity: i === idx ? 1 : 0.5, transition: "opacity 0.25s" }}>
-              <button onClick={() => { setIdx(i); setView("swipe"); }} aria-label={`Open ${r.title}`}
-                style={{ position: "absolute", inset: 0, border: "none", padding: 0, background: "transparent", cursor: "pointer" }}>
-                <img src={thumbOf(r)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
-                <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 52, height: 52, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</span>
-              </button>
+    <div {...rootAttrs} style={{ position: "relative", padding: "16px 0 8px", ...contain }}>
+      {top}
+      <div style={{ position: "relative" }}>
+        <div ref={scRef} onScroll={() => track(scRef)} className="tl-pager"
+          style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", padding: centered ? `0 ${edge(reels[n - 1])} 0 ${edge(reels[0])}` : "0 18%", scrollbarWidth: "none" }}>
+          {reels.map((r, i) => (
+            <div key={r.postUrl} style={{ ...(centered
+              ? { flex: "0 0 auto", width: r.landscape ? "min(88cqw, 340px)" : "min(70cqw, 250px)" }
+              : { flex: r.landscape ? "0 0 88%" : "0 0 70%", maxWidth: r.landscape ? 340 : 250 }),
+              scrollSnapAlign: "center", display: "flex", justifyContent: "center", alignItems: "center" }}>
+              <div style={{ position: "relative", width: "100%", aspectRatio: r.landscape ? "16 / 9" : "9 / 16", borderRadius: 14, overflow: "hidden", background: "#000", boxShadow: i === at ? "0 12px 40px rgba(0,0,0,0.5)" : "none", opacity: i === at ? 1 : 0.5, transition: "opacity 0.25s" }}>
+                <button onClick={() => { setIdx(i); onSwipe(true); }} aria-label={`Open ${r.title}`}
+                  style={{ position: "absolute", inset: 0, border: "none", padding: 0, background: "transparent", cursor: "pointer" }}>
+                  <img src={thumbOf(r)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
+                  <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 52, height: 52, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</span>
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        {arrows}
       </div>
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 12 }}>
-        {reels.map((r, i) => (
-          <span key={r.postUrl} aria-hidden="true" style={{ width: i === idx ? 18 : 6, height: 6, borderRadius: 3, background: i === idx ? cat.accent : "rgba(var(--c-ink-rgb),0.25)", transition: "width 0.2s, background 0.2s" }} />
-        ))}
-      </div>
+      {dots}
       <div style={{ textAlign: "center", marginTop: 12, padding: "0 16px" }}>
+        {eyebrowEl}
         <span style={{ display: "block", fontFamily: F, fontSize: 15, fontWeight: 700, color: C.white, lineHeight: 1.25 }}>{active.title}</span>
         <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 4 }}>{[`${playsLabel(active)} plays`, reelDateStr(active) || null, "tap to open"].filter(Boolean).join(" · ")}</span>
+        {bylineEl}
         <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 12, flexWrap: "wrap" }}>
-          <button onClick={e => { e.stopPropagation(); setView("swipe"); }}
-            style={{ fontFamily: F, fontSize: 12.5, fontWeight: 700, color: "#0A0A0A", background: cat.accent, border: "none", borderRadius: 100, padding: "9px 20px", minHeight: 40, cursor: "pointer" }}>
+          <button onClick={e => { e.stopPropagation(); onSwipe(true); }}
+            style={{ ...pill, color: "#0A0A0A", background: accent, border: "none", padding: "9px 20px" }}>
             Expand</button>
           {active.postUrl && (
             <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
-              style={{ fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.mint, border: `1px solid ${C.border}`, borderRadius: 100, padding: "9px 18px", minHeight: 40, boxSizing: "border-box", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+              style={{ ...pill, color: C.mint, border: `1px solid ${C.border}`, padding: "9px 18px", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
               Watch on {platformOf(active)} ↗</a>
           )}
-          <TLMiniBtn onMinimize={onMinimize} />
+          {feed && (
+            <a href={feed}
+              style={{ ...pill, color: C.gray, border: `1px solid ${C.border}`, padding: "9px 18px", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
+              In the feed ↗</a>
+          )}
+          {actions}
         </div>
       </div>
     </div>
+  );
+}
+
+// Timeline expand: the shared strip in its original geometry, with the
+// timeline's own minimize controls. Swipe state is local (one node opens at a time).
+function TLExpand({ reels, cat, onMinimize }) {
+  const [swipe, setSwipe] = useState(false);
+  return (
+    <SwipeStrip reels={reels} accent={cat.accent} swipe={swipe} onSwipe={setSwipe} tlOpen
+      top={<TLMinimizeX onMinimize={onMinimize} />} actions={<TLMiniBtn onMinimize={onMinimize} />} />
   );
 }
 
@@ -2822,7 +2978,7 @@ function CareerTimeline() {
                 <div style={{ display: "grid", gridTemplateRows: open ? "1fr" : "0fr", gridTemplateColumns: "minmax(0, 1fr)", transition: "grid-template-rows 0.4s ease" }}>
                   <div style={{ overflow: "hidden", minWidth: 0 }}>
                     {open && active && (
-                      <TLExpand ev={ev} reels={reels} cat={cat} onMinimize={() => toggle(ev.idx)} />
+                      <TLExpand reels={reels} cat={cat} onMinimize={() => toggle(ev.idx)} />
                     )}
                   </div>
                 </div>
@@ -3501,8 +3657,28 @@ function RoleCardGrid() {
 // rewritten to `#/work` (replaceState, so the back button never lands on a dead
 // address). An unknown case slug still falls through to the homepage, never a 404.
 const legacyHash = (h) => /^#\/(?:playlist|kind)(?:[\/?#].*)?$/.test(h);
+// Work regroup (Nov 26 2026): the old chapter slugs land on the chapter that
+// holds their videos now, through the same replaceState path, with any
+// /watch/<reel> tail kept. brand-collabs kept its slug, so it isn't here.
+const OLD_CHAPTER_SLUGS = {
+  max: "event-coverage", summit: "event-coverage", nab: "event-coverage", ibc: "event-coverage",
+  "talent-spotlights": "marketing-campaigns", "you-asked-we-answered": "marketing-campaigns",
+};
+{
+  const live = CHAPTER_NAMES.map(bucketSlug);
+  for (const [from, to] of Object.entries(OLD_CHAPTER_SLUGS)) {
+    if (live.includes(from)) throw new Error(`OLD_CHAPTER_SLUGS: "${from}" is a live chapter slug again.`);
+    if (!live.includes(to)) throw new Error(`OLD_CHAPTER_SLUGS: "${to}" is not a chapter slug.`);
+  }
+}
+const movedHash = (h) => {
+  const m = h.match(/^#\/work\/([^\/?#]+)(.*)$/);
+  const to = m && OLD_CHAPTER_SLUGS[m[1].toLowerCase()];
+  return to ? `#/work/${to}${m[2]}` : null;
+};
 const routeFromHash = () => {
-  const h = window.location.hash || "";
+  const raw = window.location.hash || "";
+  const h = movedHash(raw) || raw;
   if (legacyHash(h)) return { kind: "work", bucket: null };
   if (/^#\/timeline\/?$/.test(h)) return { kind: "timeline", bucket: null };
   // #/feed is the chooser, #/feed/<door-id> opens that door (an unknown id shows the chooser).
@@ -3530,7 +3706,9 @@ const goPlay = (e, r) => {
 
 function useHashRoute() {
   const fix = () => {
-    if (legacyHash(window.location.hash || "")) history.replaceState(null, "", "#/work");
+    const h = window.location.hash || "";
+    if (legacyHash(h)) history.replaceState(null, "", "#/work");
+    else if (movedHash(h)) history.replaceState(null, "", movedHash(h));
   };
   const [route, setRoute] = useState(() => { fix(); return routeFromHash(); });
   useEffect(() => {
@@ -3904,9 +4082,9 @@ function CreditsBlock({ ev }) {
 // One project: serif caps title, the description, the videos under their
 // category headers, then credits. `mirror` still suppresses the case text on a
 // subset page, because those paragraphs describe the whole run.
-function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug }) {
+function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tight = false }) {
   return (
-    <section style={{ margin: "76px 0 0" }}>
+    <section style={{ margin: tight ? "22px 0 0" : "76px 0 0" }}>
       <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
       {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
       {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
@@ -3971,10 +4149,27 @@ function BucketPage({ bucket }) {
         <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "0 0 26px", fontVariantNumeric: "tabular-nums" }}>{groupCount(b)}</p>
         <BucketIntro bucket={b.name} />
       </FadeIn>
-      {b.playlists.map((ev, si) => (
-        <ProjectSection key={ev.event} ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug}
-          onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
-      ))}
+      {b.playlists.map((ev, si) => {
+        // Sub-header tier (Nov 26 2026): the year on Event Coverage, the
+        // campaign family on Marketing Campaigns, Miles's three groups (with
+        // his intro lines) on Hosting. Printed where the label changes. The
+        // section under a sub-header sits tight to it so the label reads as
+        // its heading, not as the tail of the section above.
+        const prev = b.playlists[si - 1];
+        const head = ev.subgroup && (!prev || prev.subgroup !== ev.subgroup) ? ev.subgroup : null;
+        return (
+          <Fragment key={`${ev.subgroup || ""}|${ev.event}`}>
+            {head && (
+              <div style={si === 0 ? { margin: "28px 0 0" } : { margin: "72px 0 0", paddingTop: 28, borderTop: `1px solid ${C.border}` }}>
+                <h2 style={{ fontFamily: F, fontSize: 12, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.16em", margin: 0 }}>{head}</h2>
+                {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
+              </div>
+            )}
+            <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug} tight={!!head}
+              onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
+          </Fragment>
+        );
+      })}
     </section>
   );
 }
@@ -4167,6 +4362,9 @@ export default function Portfolio() {
         @keyframes swipeIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
         .marquee-scroll::-webkit-scrollbar { display: none; }
         .tl-pager::-webkit-scrollbar { display: none; }
+        /* SwipeStrip arrows: only where there's a mouse. A finger swipes. */
+        .ss-arrow { display: none; }
+        @media (hover: hover) and (pointer: fine) { .ss-arrow { display: inline-flex; } }
         /* ===== THE SET LIST (Aug 11 2026), grids from research/mock-2026-08-11-d.html.
            1px gutters on purpose: the tiles are meant to read as one IG-native
            block, not as five cards. Below the step the top two go half-width and
