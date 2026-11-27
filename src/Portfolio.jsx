@@ -1167,27 +1167,35 @@ const TOTAL_LIKES = portfolio.reduce((s, ev) => s + ev.reels.reduce((a, r) => a 
 // A playlist with no BUCKET_OF line throws at module load and
 // scripts/check-kind-map.mjs fails `npm run build` with the same name.
 const SHELF_HOSTING = "Hosting"; // same label as the Feed door he approved Oct 11 2026
+// Chapter names (Nov 27 2026, Miles: replace marketing campaigns with
+// "Campaigns / Franchises" and Event Coverage with "Event Coverage / Hosting";
+// create a new one, "Edits"). Only the CHAPTER names change: the playlist TYPE
+// "Event Coverage" (BUCKET_OF, the timeline, the Feed doors) and Hosting's own
+// "Event Coverage" sub-group keep their words.
+const CH_EC = "Event Coverage / Hosting";
+const CH_CAMPAIGNS = "Campaigns / Franchises";
+const SHELF_EDITS = "Edits"; // mirror chapter like Hosting, built by editedSections()
 // ===== Tyler build (Nov 20 2026): #/work chapters = campaigns =====
 // Every playlist names its chapter here, one line each. scripts/check-kind-map.mjs
 // checks this map against portfolio the same way it checks BUCKET_OF, so a new
 // playlist with no chapter fails `npm run build`. BUCKET_OF stays: the timeline,
 // the Feed doors and the Off the Clock fence still read it.
 const CHAPTER_OF = {
-  "’24 MAX Miami": "Event Coverage",
-  "’25 MAX LA": "Event Coverage",
-  "’25 MAX London": "Event Coverage",
-  "’25 Summit Vegas": "Event Coverage",
-  "’26 Summit": "Event Coverage",
-  "’24 NAB Vegas": "Event Coverage",
-  "’25 NAB Vegas": "Event Coverage",
-  "’26 NAB Vegas": "Event Coverage",
-  "’24 IBC Amsterdam": "Event Coverage",
-  "’25 IBC Amsterdam": "Event Coverage",
-  "Employee Spotlights: Season 1": "Marketing Campaigns",
-  "Employee Spotlights: Season 2": "Marketing Campaigns",
-  "Employee Spotlights: Season 3": "Marketing Campaigns",
-  "Artist Spotlights": "Marketing Campaigns",
-  "You Asked We Answered Creative Cloud Series": "Marketing Campaigns",
+  "’24 MAX Miami": CH_EC,
+  "’25 MAX LA": CH_EC,
+  "’25 MAX London": CH_EC,
+  "’25 Summit Vegas": CH_EC,
+  "’26 Summit": CH_EC,
+  "’24 NAB Vegas": CH_EC,
+  "’25 NAB Vegas": CH_EC,
+  "’26 NAB Vegas": CH_EC,
+  "’24 IBC Amsterdam": CH_EC,
+  "’25 IBC Amsterdam": CH_EC,
+  "Employee Spotlights: Season 1": CH_CAMPAIGNS,
+  "Employee Spotlights: Season 2": CH_CAMPAIGNS,
+  "Employee Spotlights: Season 3": CH_CAMPAIGNS,
+  "Artist Spotlights": CH_CAMPAIGNS,
+  "You Asked We Answered Creative Cloud Series": CH_CAMPAIGNS,
   "Always-On": "In-House Productions",
   "Photoshop Archives": "In-House Productions",
   "Adobe MAX Product Demos": "In-House Productions",
@@ -1201,22 +1209,25 @@ const CHAPTER_OF = {
   "Miles.Spearman": "Off the Clock",
   "Miles on YouTube": "Off the Clock",
 };
-// The chapter names, in no order (the page sorts them by plays). Hosting is the
-// mirror chapter built from hostedSections(); the last two always sit at the end.
+// The chapter names, in no order (the page sorts them by plays). Hosting and
+// Edits are the mirror chapters, built from hostedSections() and editedSections();
+// the last two always sit at the end.
 // Regroup (Nov 26 2026, Miles): MAX, Summit, NAB and IBC fold into Event Coverage;
 // the one-off productions (Brand Partnerships, Adobe × NFL) join In-House
 // Productions; Talent Spotlights and You Asked We Answered become Marketing
 // Campaigns. Old chapter slugs redirect (OLD_CHAPTER_SLUGS, near the router).
-const CHAPTER_NAMES = ["Event Coverage", "In-House Productions", "Marketing Campaigns", SHELF_HOSTING, "Brand Collabs", "Off the Clock"];
+// Renamed Nov 27 2026: Event Coverage / Hosting (CH_EC), Campaigns / Franchises
+// (CH_CAMPAIGNS); Edits added.
+const CHAPTER_NAMES = [CH_EC, "In-House Productions", CH_CAMPAIGNS, SHELF_HOSTING, SHELF_EDITS, "Brand Collabs", "Off the Clock"];
 const CHAPTER_TAIL = ["Brand Collabs", "Off the Clock"];
 // Row-level moves (the playlist rows themselves stay where they are in portfolio).
 // section = the event header the row sits under inside its new chapter. A section
 // that names an existing playlist joins it; any other name is its own section.
 const ROW_CHAPTER = {
-  "’25 MAX: Navin’s Coolest Job": { chapter: "Marketing Campaigns", section: "Sarah & Navin" },
-  "’25 MAX: Sarah Shen’s Coolest Job": { chapter: "Marketing Campaigns", section: "Sarah & Navin" },
-  "Coolest Job: Eric": { chapter: "Event Coverage", section: "’25 MAX LA" },
-  "Coolest Job: Tongyu": { chapter: "Event Coverage", section: "’25 MAX LA" },
+  "’25 MAX: Navin’s Coolest Job": { chapter: CH_CAMPAIGNS, section: "Sarah & Navin" },
+  "’25 MAX: Sarah Shen’s Coolest Job": { chapter: CH_CAMPAIGNS, section: "Sarah & Navin" },
+  "Coolest Job: Eric": { chapter: CH_EC, section: "’25 MAX LA" },
+  "Coolest Job: Tongyu": { chapter: CH_EC, section: "’25 MAX LA" },
   "San Jose Semaphore": { chapter: "In-House Productions", section: "San Jose Semaphore" },
   "Cracking the Semaphore Code": { chapter: "In-House Productions", section: "San Jose Semaphore" },
 };
@@ -1295,7 +1306,7 @@ const HOSTED_GROUPS = [
   ["Talent & Creative", "I was the creative behind the videos you are seeing below. That means I created several concepts, got buy in, and happen to also to be the host of the videos."],
   ["Talent Only", "Give me a script and a brief and I'll read it."],
 ];
-const hostedGroupOf = (r) => chapterOfReel(r) === "Event Coverage" ? "Event Coverage" : reelRoleTabs(r)[0] ? "Talent & Creative" : "Talent Only";
+const hostedGroupOf = (r) => chapterOfReel(r) === CH_EC ? "Event Coverage" : reelRoleTabs(r)[0] ? "Talent & Creative" : "Talent Only";
 let _hostedSections = null;
 const hostedSections = () => {
   if (_hostedSections) return _hostedSections;
@@ -1325,6 +1336,30 @@ const hostedSections = () => {
     return list.map(p => ({ ...p, subgroupIntro: intro }));
   }));
 };
+// Edits (Nov 27 2026, Miles: Create a new one, "Edits"): the second mirror
+// chapter. Every video the Edited role lights (his E / EE codes or a cut
+// credit: the same test as the Edited tab and the Feed's Edited door), under
+// the section it sits in on its own chapter, sections by plays. No sub-groups,
+// and no intro until he writes one. Lazy for the same TDZ reason as Hosting.
+let _editedSections = null;
+const editedSections = () => {
+  if (_editedSections) return _editedSections;
+  const secs = new Map(); // section -> {base, reels}
+  for (const ev of eventStats) for (const r of ev.reels) {
+    if (!reelRoleTabs(r)[4]) continue;
+    const mv = ROW_CHAPTER[r.title];
+    const section = mv ? mv.section : SECTION_MERGE[ev.event] || ev.event;
+    if (!secs.has(section)) {
+      const own = eventStats.find(e => e.event === section);
+      const base = own || { ...ev, event: section, homeEvent: ev.event, role: "" };
+      secs.set(section, { base: SECTION_TITLES[section] ? { ...base, title: SECTION_TITLES[section] } : base, reels: [] });
+    }
+    secs.get(section).reels.push(r);
+  }
+  return (_editedSections = [...secs.values()]
+    .map(x => { const g = groupSection(x.base.event, x.reels); return { ...sectionStats(x.base, g.reels), heads: g.heads }; })
+    .sort((a, b) => b.totalPlays - a.totalPlays));
+};
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
 // rows the player uses, never hand-typed. Card art follows the playlist-cover
@@ -1343,9 +1378,9 @@ const sectionStats = (base, reels) => {
 // Sub-header tier inside a chapter (Nov 26 2026). Event Coverage: the year, read
 // from the playlist key ("’24 ..." is 2024), oldest first (Miles: "chronological"),
 // then each event's first post date inside the year. Never hand-ordered.
-// Marketing Campaigns: Talent Spotlights, then You Asked We Answered, by plays
+// Campaigns / Franchises: Talent Spotlights, then You Asked We Answered, by plays
 // inside each. Hosting builds its own sub-groups in hostedSections().
-const SUBGROUP_ORDER = { "Marketing Campaigns": ["Talent Spotlights", "You Asked We Answered"] };
+const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["Talent Spotlights", "You Asked We Answered"] };
 const SUBGROUP_OF = {
   "Employee Spotlights: Season 1": "Talent Spotlights",
   "Employee Spotlights: Season 2": "Talent Spotlights",
@@ -1355,8 +1390,8 @@ const SUBGROUP_OF = {
   "You Asked We Answered Creative Cloud Series": "You Asked We Answered",
 };
 {
-  for (const [k, v] of Object.entries(CHAPTER_OF)) if (v === "Marketing Campaigns" && !SUBGROUP_OF[k]) throw new Error(`SUBGROUP_OF has no sub-header for "${k}".`);
-  for (const mv of Object.values(ROW_CHAPTER)) if (mv.chapter === "Marketing Campaigns" && !SUBGROUP_OF[mv.section]) throw new Error(`SUBGROUP_OF has no sub-header for "${mv.section}".`);
+  for (const [k, v] of Object.entries(CHAPTER_OF)) if (v === CH_CAMPAIGNS && !SUBGROUP_OF[k]) throw new Error(`SUBGROUP_OF has no sub-header for "${k}".`);
+  for (const mv of Object.values(ROW_CHAPTER)) if (mv.chapter === CH_CAMPAIGNS && !SUBGROUP_OF[mv.section]) throw new Error(`SUBGROUP_OF has no sub-header for "${mv.section}".`);
 }
 // A section's year: its playlist key (a row-moved section reads its home playlist's).
 const eventYear = (sec) => {
@@ -1373,8 +1408,8 @@ const firstPost = (sec) => {
   return ds.length ? Math.min(...ds) : Infinity;
 };
 const subgroupOf = (chapter, sec) =>
-  chapter === "Event Coverage" ? String(eventYear(sec))
-  : chapter === "Marketing Campaigns" ? SUBGROUP_OF[sec.event] || null
+  chapter === CH_EC ? String(eventYear(sec))
+  : chapter === CH_CAMPAIGNS ? SUBGROUP_OF[sec.event] || null
   : null;
 let _shelfStats = null;
 const shelfStats = () => {
@@ -1406,12 +1441,12 @@ const shelfStats = () => {
     if (SECTION_TITLES[x.base.event]) x.base = { ...x.base, title: SECTION_TITLES[x.base.event] };
   }
   const out = CHAPTER_NAMES.map(name => {
-    const mirror = name === SHELF_HOSTING;
-    let playlists = mirror ? hostedSections()
+    const mirror = name === SHELF_HOSTING || name === SHELF_EDITS;
+    let playlists = name === SHELF_HOSTING ? hostedSections() : name === SHELF_EDITS ? editedSections()
       : (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
-    if (!mirror && name === "Event Coverage") playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
+    if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
     else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || b.totalPlays - a.totalPlays);
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
@@ -1567,8 +1602,9 @@ const BUCKET_INTROS = {
   [SHELF_HOSTING]: capBody("On-Camera Hosting & Producing"),          // carried over from Hosted on Camera
   [typeLabel("Off the Clock")]: capBody("Staying Busy Off The Clock"), // carried over from Off the Clock
   // Miles's words, byte-verbatim (spec 2026-11-26 §6.4): his note to the builder in parentheses removed, punctuation as he typed it.
-  "Event Coverage": "I have been covering events for major organizations since 2024. The events listed below are listed in chronological order swipe through to see the videos I created for a specific event.",
-  // In-House Productions, Marketing Campaigns: Miles writes these (owed, W2'/W3'). Nov 26 2026.
+  [CH_EC]: "I have been covering events for major organizations since 2024. The events listed below are listed in chronological order swipe through to see the videos I created for a specific event.",
+  // In-House Productions, Campaigns / Franchises: Miles writes these (owed, W2'/W3'). Nov 26 2026.
+  // Edits (new Nov 27 2026): no intro until he writes one.
 };
 
 // ===== DESIGN NORTH STAR (Aug 10 2026) — Miles's three words =====
@@ -3661,8 +3697,10 @@ const legacyHash = (h) => /^#\/(?:playlist|kind)(?:[\/?#].*)?$/.test(h);
 // holds their videos now, through the same replaceState path, with any
 // /watch/<reel> tail kept. brand-collabs kept its slug, so it isn't here.
 const OLD_CHAPTER_SLUGS = {
-  max: "event-coverage", summit: "event-coverage", nab: "event-coverage", ibc: "event-coverage",
-  "talent-spotlights": "marketing-campaigns", "you-asked-we-answered": "marketing-campaigns",
+  max: "event-coverage-hosting", summit: "event-coverage-hosting", nab: "event-coverage-hosting", ibc: "event-coverage-hosting",
+  "talent-spotlights": "campaigns-franchises", "you-asked-we-answered": "campaigns-franchises",
+  // Renamed Nov 27 2026 (the names took a slash, so the slugs moved).
+  "event-coverage": "event-coverage-hosting", "marketing-campaigns": "campaigns-franchises",
 };
 {
   const live = CHAPTER_NAMES.map(bucketSlug);
@@ -3911,6 +3949,30 @@ function ChapterTile({ reel }) {
   );
 }
 
+// Phone (Nov 27 2026, Miles: "for the phone view, we should only have one card
+// as we swipe through"): under 640px a chapter's tiles are one swipe row, one
+// full-width card per view, with the strip's dots under it (decorative, not
+// buttons, same as SwipeStrip's). Wider screens keep the grid and hide the
+// dots; the scroll handler only fires where the row scrolls.
+function ChapterRow({ tiles }) {
+  const ref = useRef(null);
+  const [at, setAt] = useState(0);
+  return (
+    <>
+      <div ref={ref} className="ch-grid" onScroll={() => ref.current && setAt(nearestChildIdx(ref.current))}>
+        {tiles.map(r => <ChapterTile key={reelKey(r)} reel={r} />)}
+      </div>
+      {tiles.length > 1 && (
+        <div className="ch-dots" aria-hidden="true">
+          {tiles.map((r, i) => (
+            <span key={reelKey(r)} style={{ width: i === at ? 18 : 6, background: i === at ? C.white : "rgba(var(--c-ink-rgb),0.25)" }} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function WorkGridPage() {
   const chapters = workChapters();
   return (
@@ -3931,11 +3993,7 @@ function WorkGridPage() {
               <h2 className="serif-h chap-h" style={{ margin: 0 }}>{ch.name}</h2>
               {ch.more > 0 && <a className="chap-more" href={`#/work/${ch.slug}`}>Additional ({ch.more})</a>}
             </div>
-            {ch.tiles.length > 0 && (
-              <div className="ch-grid">
-                {ch.tiles.map(r => <ChapterTile key={reelKey(r)} reel={r} />)}
-              </div>
-            )}
+            {ch.tiles.length > 0 && <ChapterRow tiles={ch.tiles} />}
           </section>
         ))}
       </div>
@@ -4227,7 +4285,7 @@ function BucketPage({ bucket }) {
       </FadeIn>
       {b.playlists.map((ev, si) => {
         // Sub-header tier (Nov 26 2026): the year on Event Coverage, the
-        // campaign family on Marketing Campaigns, Miles's three groups (with
+        // campaign family on Campaigns / Franchises, Miles's three groups (with
         // his intro lines) on Hosting. Printed where the label changes. The
         // section under a sub-header sits tight to it so the label reads as
         // its heading, not as the tail of the section above.
@@ -4241,7 +4299,7 @@ function BucketPage({ bucket }) {
                 {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
               </div>
             )}
-            {b.name === "Event Coverage" ? (
+            {b.name === CH_EC ? (
               <EventStripSection ev={ev} chSlug={b.slug} tight={!!head}
                 swipe={openKey === `strip:${si}`}
                 onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
@@ -4468,6 +4526,7 @@ export default function Portfolio() {
         .chap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; margin-bottom: 40px; }
         .chap-more { font-family: ${SERIF}; font-size: 25px; color: ${C.white}; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
         .ch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+        .ch-dots { display: none; }
         /* Nov 26: project-page videos. One per row on a phone (the Tyler
            reference), two across from 900px — a 50-video chapter in one
            column runs about 29,000px. */
@@ -4487,7 +4546,12 @@ export default function Portfolio() {
         .ch-tile:hover img { transform: scale(1.03); }
         @media (max-width: 900px) { .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
         @media (max-width: 640px) {
-          .ch-grid { grid-template-columns: 1fr; row-gap: 32px; }
+          /* Nov 27: one card per view, swiped sideways (ChapterRow). */
+          .ch-grid { display: flex; gap: 24px; position: relative; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+          .ch-grid::-webkit-scrollbar { display: none; }
+          .ch-grid > .ch-tile { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+          .ch-dots { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+          .ch-dots span { height: 6px; border-radius: 3px; transition: width .2s, background .2s; }
           .chap { margin-top: 56px; }
           .chap-head { display: block; margin-bottom: 24px; }
           .chap-more { display: inline-flex; align-items: center; min-height: 44px; font-size: 22px; margin-top: 6px; }
