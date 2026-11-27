@@ -3983,10 +3983,12 @@ function ChapterTile({ reel }) {
 }
 
 // Phone (Nov 27 2026, Miles: "for the phone view, we should only have one card
-// as we swipe through"): under 640px a chapter's tiles are one swipe row, one
-// full-width card per view, with the strip's dots under it (decorative, not
-// buttons, same as SwipeStrip's). Wider screens keep the grid and hide the
-// dots; the scroll handler only fires where the row scrolls.
+// as we swipe through", then "card perk"): under 640px a chapter's tiles are one
+// swipe row, one card per swipe, with the next card peeking in at the screen's
+// edge ("card perk" read as peek; it replaced the full-width card), and the
+// strip's dots under it (decorative, not buttons, same as SwipeStrip's). Wider
+// screens keep the grid and hide the dots; the scroll handler only fires where
+// the row scrolls.
 function ChapterRow({ tiles }) {
   const ref = useRef(null);
   const [at, setAt] = useState(0);
@@ -4582,10 +4584,14 @@ export default function Portfolio() {
         .ch-tile:hover img { transform: scale(1.03); }
         @media (max-width: 900px) { .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
         @media (max-width: 640px) {
-          /* Nov 27: one card per view, swiped sideways (ChapterRow). */
-          .ch-grid { display: flex; gap: 24px; position: relative; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+          /* Nov 27: one card per swipe, the next one peeking in at the screen's
+             edge (Miles: "card perk"; ChapterRow). The row runs edge to edge: the
+             margin undoes the page's side padding and the padding puts it back,
+             so the peek reaches the glass and scroll-padding parks each snapped
+             card on the page's left edge, under the chapter heading. */
+          .ch-grid { display: flex; gap: 12px; position: relative; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 calc(-1 * clamp(24px, 5vw, 80px)); padding: 0 clamp(24px, 5vw, 80px); scroll-padding-inline: clamp(24px, 5vw, 80px); }
           .ch-grid::-webkit-scrollbar { display: none; }
-          .ch-grid > .ch-tile { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+          .ch-grid > .ch-tile { flex: 0 0 min(84%, 340px); scroll-snap-align: start; scroll-snap-stop: always; }
           .ch-dots { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
           .ch-dots span { height: 6px; border-radius: 3px; transition: width .2s, background .2s; }
           .chap { margin-top: 56px; }
