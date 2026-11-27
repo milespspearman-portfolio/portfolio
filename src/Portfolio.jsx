@@ -3785,217 +3785,199 @@ function BucketIntro({ bucket }) {
   );
 }
 
-function BucketTrackRow({ reel, n, open, onToggle, roleLine, watchHref }) {
+// ===== TYLER PROJECT PAGES (Nov 26 2026) =====
+// Miles, Nov 26: "we still have not organized my portfolio in a conducive way".
+// Miles, Nov 20 9:34 PM, verbatim: "so the organization should be different /
+// ww still see playlist when we go in / like wjen we tap on Events or a Adobe
+// MAX / it should be organized like this / where you cna go in see the videos
+// and it is easily categorized".
+// The reference he pointed at is tylerliebentritt.com, in this order:
+//   1. big serif caps title
+//   2. 2-3 paragraph description
+//   3. big videos stacked
+//   4. a CREDITS block of labeled lines
+// So the numbered track list is gone: no 1-2-3 column, no 44px thumbs, no
+// five-tab role matrix in the header. A chapter is a page of projects; each
+// project is a title, a description, its videos under small category headers,
+// and its credits.
+
+// One big video. Closed = full-bleed poster with a play circle. Open = the
+// real player in the same frame, so the page does not jump. Only one is ever
+// open on the page (openKey lives on BucketPage), so only one <video> mounts.
+function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
   const [h, setH] = useState(false);
   const desc = REEL_DESCS[reel.title] || "";
   const why = REEL_WHY[reel.title] || null;
+  const land = !!reel.landscape;
+  const frame = {
+    position: "relative", aspectRatio: land ? "16 / 9" : "9 / 16",
+    borderRadius: 14, overflow: "hidden", background: "#000",
+    boxShadow: open ? "0 18px 50px rgba(0,0,0,0.45)" : "0 10px 30px rgba(0,0,0,0.28)",
+  };
   return (
-    <div>
-      <div role="button" tabIndex={0} aria-expanded={open}
-        onClick={onToggle}
-        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
-        onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
-        style={{
-          display: "grid", gridTemplateColumns: "26px 44px minmax(0,1fr) auto", gap: 12, alignItems: "center",
-          padding: "10px 8px", borderRadius: 8, cursor: "pointer", transition: "background 0.15s",
-          background: open ? "rgba(var(--c-ink-rgb),0.06)" : h ? "rgba(var(--c-ink-rgb),0.05)" : "transparent",
-        }}>
-        <span style={{ fontFamily: F, fontSize: 13, color: open ? C.mint : C.gray, fontVariantNumeric: "tabular-nums", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-          {open ? <EqBars /> : n + 1}
-        </span>
-        <Thumb reel={reel} size={44} radius={8} />
-        <span style={{ minWidth: 0 }}>
-          <span className="bt-title" style={{ display: "block", fontFamily: F, fontSize: 14, fontWeight: 600, color: open ? C.white : "rgba(var(--c-ink-rgb),0.72)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{reel.title}</span>
-          {/* Credit chip FIRST and always visible: "what was your role in the
-              video" is the question, so it is never hover-gated and never lets
-              the handle text push it out of frame. */}
-          <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 3, minWidth: 0 }}>
-            <CreditChip reel={reel} md />
-            <span style={{ fontFamily: F, fontSize: 13, color: C.gray, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{subTag(reel)}</span>
-          </span>
-        </span>
-        <span style={{ fontFamily: F, fontSize: 13, color: C.mint, fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{playsLabel(reel)}</span>
-      </div>
-      <div style={{ display: "grid", gridTemplateRows: open ? "1fr" : "0fr", transition: "grid-template-rows 0.35s ease" }}>
-        <div style={{ overflow: "hidden" }}>
-          {open && (
-            <div className="spec-row-expand" style={{ padding: "10px 8px 18px 82px" }}>
-              {/* Role first, plainly, right under the title. */}
-              {(roleLine || roleChipsOf(reel).length > 0) && (
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "0 0 8px" }}>
-                  <CreditChip reel={reel} md />
-                  {roleLine && <span style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
-                </div>
-              )}
-              {/* Crew who worked THIS reel, directly under the role line. Reel
-                  level, never playlist level: a header block would credit them
-                  over the neighbouring reels, which are other people's work. */}
-              {reelCreditsOf(reel).map(line => (
-                <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "0 0 2px", lineHeight: 1.45 }}>{line}</p>
-              ))}
-              <div style={{ height: 10 }} />
-              {/* Tyler build (Nov 20 2026): the open row's picture is the door to
-                  this chapter's swipe feed, starting on this video. The tap on
-                  the row itself still opens the description (spec default E). */}
-              {watchHref ? (
-                <a href={watchHref} aria-label={`Play ${reel.title}`}
-                  style={{ position: "relative", display: "block", width: reel.landscape ? "100%" : "min(100%, 240px)", aspectRatio: reel.landscape ? "16 / 9" : "9 / 16", borderRadius: 12, overflow: "hidden", background: "#000", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" }}>
-                  <img src={thumbOf(reel)} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: reel.landscape ? "contain" : "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
-                  <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-                    <span style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(0,0,0,0.55)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><IcPlay s={22} c="#FFFFFF" /></span>
-                  </span>
-                </a>
-              ) : watchOnly(reel) ? (
-                <div style={{ width: reel.landscape ? "100%" : "min(100%, 240px)", boxShadow: "0 12px 40px rgba(0,0,0,0.5)", borderRadius: 12 }}><WatchFrame reel={reel} /></div>
-              ) : (
-              <video src={srcOf(reel)} poster={thumbOf(reel)} controls autoPlay muted playsInline preload="metadata"
-                style={{ width: reel.landscape ? "100%" : "min(100%, 240px)", aspectRatio: reel.landscape ? "16 / 9" : "9 / 16", objectFit: reel.landscape ? "contain" : "cover", borderRadius: 12, background: "#000", boxShadow: "0 12px 40px rgba(0,0,0,0.5)", display: "block" }}
-                onError={e => { e.currentTarget.style.display = "none"; }} />
-              )}
-              {desc && <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "12px 0 0", maxWidth: "46ch" }}>{desc}</p>}
-              {/* Why it mattered (Aug 11) — the clean slot this row already had:
-                  directly under the description, in the same column. Reason
-                  first at description weight, his production detail beneath it
-                  in the meta gray. Renders only for reels he has written one
-                  for; today that is the Semaphore. */}
-              {why && (
-                <>
-                  <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "10px 0 0", maxWidth: "46ch" }}>{why[0]}</p>
-                  <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "3px 0 0", maxWidth: "46ch" }}>{why[1]}</p>
-                </>
-              )}
-              {!reel.plays && (
-                <p style={{ fontFamily: F, fontSize: 13, color: C.gray, lineHeight: 1.5, margin: "8px 0 0", maxWidth: "46ch" }}>
-                  LinkedIn and Instagram carousel posts don't publish view counts, so those show N/A.</p>
-              )}
-              <a href={reel.postUrl} target="_blank" rel="noopener noreferrer"
-                style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, textDecoration: "none", marginTop: 10 }}>
-                Open on {platformOf(reel)} ↗</a>
-            </div>
-          )}
+    <figure className={land ? "vid-land" : "vid-port"} style={{ margin: 0, minWidth: 0 }}>
+      {/* A full-episode row is a link out, not a player. WatchFrame already
+          draws its own poster + "Watch on YouTube" button, so it stands alone:
+          one tap, not tap-to-open-then-tap-to-leave. */}
+      {watchOnly(reel) ? (
+        <WatchFrame reel={reel} radius={14} />
+      ) : open ? (
+        <div className="vf" style={frame}>
+          <video src={srcOf(reel)} poster={thumbOf(reel)} controls autoPlay muted playsInline preload="metadata"
+            style={{ width: "100%", height: "100%", objectFit: land ? "contain" : "cover", display: "block", background: "#000" }}
+            onError={e => { e.currentTarget.style.display = "none"; }} />
         </div>
-      </div>
+      ) : (
+        <div role="button" tabIndex={0} aria-label={`Play ${reel.title}`}
+          onClick={onToggle}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
+          onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)}
+          className="vf" style={{ ...frame, cursor: "pointer" }}>
+          <img src={thumbOf(reel)} alt="" loading="lazy" decoding="async"
+            style={{ width: "100%", height: "100%", objectFit: land ? "contain" : "cover", display: "block", transition: "transform 0.4s", transform: h ? "scale(1.02)" : "none" }}
+            onError={e => { e.currentTarget.style.display = "none"; }} />
+          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: h ? "rgba(0,0,0,0.18)" : "transparent", transition: "background 0.2s" }}>
+            <span style={{ width: 68, height: 68, borderRadius: "50%", background: "rgba(0,0,0,0.58)", border: "1px solid rgba(255,255,255,0.25)", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><IcPlay s={26} c="#FFFFFF" /></span>
+          </span>
+        </div>
+      )}
+      <figcaption style={{ padding: "12px 2px 0" }}>
+        {/* Title at reading weight, not list weight: this is a piece of work,
+            not row 7 of a queue. It wraps; nothing is ellipsised away. */}
+        <h4 style={{ fontFamily: F, fontSize: 17, fontWeight: 700, color: C.white, lineHeight: 1.3, margin: 0, letterSpacing: -0.2 }}>{reel.title}</h4>
+        {/* Role and plays stay, small, under the video (his pick e). */}
+        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "6px 0 0" }}>
+          <CreditChip reel={reel} md />
+          {roleLine && <span style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
+          <span style={{ fontFamily: F, fontSize: 13, color: C.gray, fontVariantNumeric: "tabular-nums" }}>{playsLabel(reel)}</span>
+        </span>
+        <span style={{ display: "block", fontFamily: F, fontSize: 13, color: C.gray, margin: "4px 0 0" }}>{subTag(reel)}</span>
+        {desc && <p style={{ fontFamily: F, fontSize: 14, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "9px 0 0", maxWidth: "56ch" }}>{desc}</p>}
+        {why && (
+          <>
+            <p style={{ fontFamily: F, fontSize: 14, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "8px 0 0", maxWidth: "56ch" }}>{why[0]}</p>
+            <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "3px 0 0", maxWidth: "56ch" }}>{why[1]}</p>
+          </>
+        )}
+        {!reel.plays && (
+          <p style={{ fontFamily: F, fontSize: 13, color: C.gray, lineHeight: 1.5, margin: "8px 0 0", maxWidth: "56ch" }}>
+            LinkedIn and Instagram carousel posts don't publish view counts, so those show N/A.</p>
+        )}
+        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
+          <a href={reel.postUrl} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, textDecoration: "none" }}>
+            Open on {platformOf(reel)} ↗</a>
+          {watchHref && (
+            <a href={watchHref}
+              style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontFamily: F, fontSize: 13, fontWeight: 600, color: C.gray, textDecoration: "none" }}>
+              In the feed ↗</a>
+          )}
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+// The CREDITS block, Tyler's shape: the word, then labeled lines. Locked facts
+// only (his pick b) — his own role, the agency lines already on file, the
+// accounts the work was posted on, and the per-video crew, deduped so a name
+// who cut four videos in this project is named once.
+function CreditsBlock({ ev }) {
+  const lines = [];
+  if (ev.role) lines.push(`${ev.role}: Miles Spearman`);
+  (EVENT_CREDITS[ev.event] || []).forEach(l => lines.push(l));
+  const crew = [...new Set(ev.reels.flatMap(r => reelCreditsOf(r)))].filter(l => !lines.includes(l));
+  crew.forEach(l => lines.push(l));
+  const handles = handlesOf(ev);
+  if (handles) lines.push(`Posted on: ${handles}`);
+  if (!lines.length) return null;
+  return (
+    <div style={{ margin: "40px 0 0", paddingTop: 22, borderTop: `1px solid ${C.border}` }}>
+      <h3 className="serif-h" style={{ fontSize: "clamp(26px, 3vw, 38px)", textTransform: "uppercase", margin: "0 0 14px" }}>Credits</h3>
+      {lines.map(line => (
+        <p key={line} style={{ fontFamily: F, fontSize: 14, color: "rgba(var(--c-ink-rgb),0.78)", margin: "0 0 4px", lineHeight: 1.5 }}>{line}</p>
+      ))}
     </div>
   );
 }
 
-// `mirror` = this section is a SUBSET of its playlist (the Cut by Me page),
-// so the playlist's case text is suppressed: those paragraphs describe the whole
-// run and name reels that are not on this page (the MAX draft cites the Rober
-// reel, which Cut by Me does not list). Header facts stay, the story does not.
-function PlaylistSection({ ev, openKey, onToggle, si, mirror = false, chSlug }) {
-  const credits = EVENT_CREDITS[ev.event] || [];
-  const handles = handlesOf(ev);
+// One project: serif caps title, the description, the videos under their
+// category headers, then credits. `mirror` still suppresses the case text on a
+// subset page, because those paragraphs describe the whole run.
+function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug }) {
   return (
-    <section style={{ marginTop: 44 }}>
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16, paddingBottom: 14, borderBottom: `1px solid ${C.border}` }}>
-        {/* Cover is the real frame from this playlist's top-played reel */}
-        <span style={{ width: 72, height: 72, borderRadius: 8, flexShrink: 0, overflow: "hidden", background: gradFor(ev.idx) }}>
-          <img src={ev.cover} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }}
-            style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 20%", display: "block" }} />
-        </span>
-        <div style={{ minWidth: 0, flex: "1 1 260px" }}>
-          {/* Type identity survives the role re-map as one small word, read
-              straight out of BUCKET_OF. Neutral, never mint: the mint in this
-              block is the role line, and mint means one thing at a time. */}
-          {/* Tyler build (Nov 20 2026): the type eyebrow is gone; the page
-              heading above is the campaign chapter now. */}
-          <h2 style={{ fontFamily: F, fontSize: "clamp(20px, 2.2vw, 28px)", fontWeight: 800, color: C.white, letterSpacing: -0.5, lineHeight: 1.15, margin: 0 }}>{ev.title || ev.event}</h2>
-          {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "6px 0 0", lineHeight: 1.4 }}>{SECTION_NOTES[ev.event]}</p>}
-          {ev.role && <p style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, margin: "6px 0 0", lineHeight: 1.4 }}>{ev.role} by Miles Spearman</p>}
-          {/* The goal line: what this playlist was for, one quiet gray sentence
-              under the role line. Only playlists Miles has written one for. */}
-          {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "4px 0 0", lineHeight: 1.4 }}>{EVENT_GOALS[ev.event]}</p>}
-          {/* The five tabs, always all five. Lit = did it, dimmed = did not.
-              Lit takes the role's own hue from ROLE_TAB_COLORS (Miles Aug 10);
-              dimmed keeps the gray, because the dimmed state is the honesty
-              signal. Mint appears on neither: mint means playing, or press. */}
-          <span style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "9px 0 0" }}>
-            {roleTabsFor(ev, mirror).map((on, n) => {
-              const hue = ROLE_TAB_COLORS[ROLE_TABS[n]];
-              return (
-                <span key={ROLE_TABS[n]} title={`${ROLE_TABS[n]}: ${on ? "yes" : "no"}`} aria-label={`${ROLE_TABS[n]}: ${on ? "yes" : "no"}`}
-                  style={{
-                    fontFamily: F, fontSize: 12, fontWeight: 600, lineHeight: 1.3, borderRadius: 4,
-                    padding: "3px 8px", whiteSpace: "nowrap",
-                    color: on ? inkHue(hue) : "rgba(var(--c-ink-rgb),0.30)",
-                    background: on ? tabFill(hue) : "transparent",
-                    border: `1px solid ${on ? tabEdge(hue) : "rgba(var(--c-ink-rgb),0.07)"}`,
-                  }}>{ROLE_TABS[n]}</span>
-              );
-            })}
-          </span>
-          <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "5px 0 0", fontVariantNumeric: "tabular-nums" }}>
-            {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
-          </p>
-          {handles && <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0" }}>{handles}</p>}
-          {/* Credits, Tyler grammar, one per line. Locked names only. */}
-          {credits.map(line => (
-            <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0" }}>{line}</p>
-          ))}
-        </div>
-        {/* Case text. A staged DRAFT wins the slot where one exists, and on
-            '25 MAX LA that draft opens WITH the MAX split sentence, so the
-            sentence renders once on this page, not twice. */}
-        {mirror ? null : CASE_TEXTS[ev.event] ? (
-          <Prose text={CASE_TEXTS[ev.event]} style={{ flexBasis: "100%", margin: "10px 0 0" }} />
-        ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
-          /* MAX render site 2 of 2. On '25 MAX LA the CASE_TEXTS branch above
-             wins and already opens with the clause (it spreads MAX_CASE_PARAS);
-             this fallback carries it too so a future MAX playlist without a
-             case text still opens on his goal. */
-          <Prose text={MAX_CASE_PARAS} style={{ flexBasis: "100%", margin: "6px 0 0" }} />
-        )}
-      </header>
-      <div style={{ paddingTop: 8 }}>
-        {ev.reels.map((r, n) => {
-          const key = `${si}:${n}`;
+    <section style={{ margin: "76px 0 0" }}>
+      <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
+      {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
+      {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
+      <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "0 0 20px", fontVariantNumeric: "tabular-nums" }}>
+        {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
+      </p>
+      {/* 2-3 paragraph description, the second thing on a Tyler page. */}
+      {mirror ? null : CASE_TEXTS[ev.event] ? (
+        <Prose text={CASE_TEXTS[ev.event]} size={16} measure="62ch" style={{ margin: "0 0 10px" }} />
+      ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
+        <Prose text={MAX_CASE_PARAS} size={16} measure="62ch" style={{ margin: "0 0 10px" }} />
+      )}
+      {/* The videos. One per row on a phone, two across from 900px, each one
+          big. Category headers come from ev.heads, so "easily categorized"
+          survives: Coolest Job Series, Creator Assignments, Acrobat Booth. */}
+      {(() => {
+        const groups = [];
+        ev.reels.forEach((r, n) => {
           const head = ev.heads && ev.heads[n];
-          // A merged row (London inside '25 MAX) keeps its own playlist's role.
-          const home = SECTION_MERGE[(REEL_HOME.get(r) || {}).event] ? REEL_HOME.get(r) : null;
-          return (
-            <Fragment key={r.postUrl}>
-              {head && <h3 style={{ fontFamily: F, fontSize: 12, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.14em", margin: "26px 0 6px" }}>{head}</h3>}
-              <BucketTrackRow reel={r} n={n}
-                open={openKey === key}
-                onToggle={() => onToggle(key)}
-                watchHref={chSlug ? `#/work/${chSlug}/watch/${slugify(r.title)}` : null}
-                roleLine={r.role || (home && home.role) || ev.role || (REEL_HOME.get(r) || {}).role || ""} />
-            </Fragment>
-          );
-        })}
-      </div>
+          if (head || !groups.length) groups.push({ head: head || null, rows: [] });
+          groups[groups.length - 1].rows.push({ r, n });
+        });
+        return groups.map((g, gi) => (
+          <Fragment key={g.head || `g${gi}`}>
+            {g.head && <h3 style={{ fontFamily: F, fontSize: 12, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: "0.14em", margin: "40px 0 14px" }}>{g.head}</h3>}
+            <div className="vid-grid" style={{ gap: "44px 34px", margin: g.head ? 0 : "26px 0 0" }}>
+              {g.rows.map(({ r, n }) => {
+                const key = `${si}:${n}`;
+                // A merged row (London inside '25 MAX) keeps its own role.
+                const home = SECTION_MERGE[(REEL_HOME.get(r) || {}).event] ? REEL_HOME.get(r) : null;
+                return (
+                  <VideoBlock key={r.postUrl} reel={r}
+                    open={openKey === key}
+                    onToggle={() => onToggle(key)}
+                    watchHref={chSlug ? `#/work/${chSlug}/watch/${slugify(r.title)}` : null}
+                    roleLine={r.role || (home && home.role) || ev.role || (REEL_HOME.get(r) || {}).role || ""} />
+                );
+              })}
+            </div>
+          </Fragment>
+        ));
+      })()}
+      <CreditsBlock ev={ev} />
     </section>
   );
 }
 
 function BucketPage({ bucket }) {
   const b = shelfStats().find(x => x.name === bucket);
-  // One open row for the WHOLE page = one <video> on the page, ever.
+  // One open video for the WHOLE page = one <video> mounted, ever.
   const [openKey, setOpenKey] = useState(null);
   useEffect(() => { setOpenKey(null); }, [bucket]);
   if (!b) return <WorkGridPage />;
   return (
-    // maxWidth matches the #/work grid cap: past ~1180 a track row stretches
-    // until the title and the play count stop reading as one line.
-    <section id="work" style={{ padding: "calc(104px + env(safe-area-inset-top)) clamp(24px, 5vw, 80px) 64px", maxWidth: 1180 + 160, margin: "0 auto" }}>
+    <section id="work" style={{ padding: "calc(104px + env(safe-area-inset-top)) clamp(24px, 5vw, 80px) 64px", maxWidth: 1180, margin: "0 auto" }}>
       <FadeIn>
-        {/* 44px tap target: the back link is the only way out of a bucket page. */}
+        {/* 44px tap target: the back link is the only way out of a chapter. */}
         <a href="#/work" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F, fontSize: 13, color: C.gray, textDecoration: "none", minHeight: 44, padding: "10px 12px 10px 0", marginBottom: 2 }}
           onMouseEnter={e => e.currentTarget.style.color = C.mint} onMouseLeave={e => e.currentTarget.style.color = C.gray}>← All work</a>
         <span style={{ display: "block", fontFamily: F, fontSize: 12, fontWeight: 700, color: C.mint, textTransform: "uppercase", letterSpacing: "0.16em" }}>Work</span>
-        <h1 className="serif-h" style={{ fontSize: "clamp(48px, 7vw, 96px)", margin: "10px 0 14px" }}>{b.name}</h1>
+        <h1 className="serif-h" style={{ fontSize: "clamp(44px, 7vw, 92px)", textTransform: "uppercase", lineHeight: 1.02, margin: "10px 0 14px" }}>{b.name}</h1>
         <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "0 0 26px", fontVariantNumeric: "tabular-nums" }}>{groupCount(b)}</p>
         <BucketIntro bucket={b.name} />
       </FadeIn>
       {b.playlists.map((ev, si) => (
-        <PlaylistSection key={ev.event} ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug}
+        <ProjectSection key={ev.event} ev={ev} si={si} openKey={openKey} mirror={b.mirror} chSlug={b.slug}
           onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
       ))}
     </section>
   );
 }
-
 // ===== NAV =====
 // Day/night: the pick lives on <html data-theme> (set before paint in
 // index.html) and in localStorage.theme once he taps. No "system" third state.
@@ -4206,6 +4188,18 @@ export default function Portfolio() {
         .chap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; margin-bottom: 40px; }
         .chap-more { font-family: ${SERIF}; font-size: 25px; color: ${C.white}; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
         .ch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+        /* Nov 26: project-page videos. One per row on a phone (the Tyler
+           reference), two across from 900px — a 50-video chapter in one
+           column runs about 29,000px. */
+        .vid-grid { display: grid; grid-template-columns: 1fr; align-items: start; }
+        @media (min-width: 900px) { .vid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        /* The frame fills the row on a phone. On desktop a 9:16 video in a
+           509px cell would stand 905px tall, so vertical ones are sized by
+           HEIGHT and centred; the caption still spans the cell. */
+        .vid-grid .vf { width: 100%; }
+        @media (min-width: 900px) {
+          .vid-grid > .vid-port .vf { width: auto; height: 600px; margin-left: auto; margin-right: auto; }
+        }
         .ch-tile img { transition: transform .35s ease; }
         .case-wrap { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
         .case-wrap.wide { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
