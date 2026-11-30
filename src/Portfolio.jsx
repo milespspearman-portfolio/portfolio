@@ -1381,8 +1381,11 @@ const editedSections = () => {
     .map(x => { const g = groupSection(x.base.event, x.reels); return { ...sectionStats(x.base, g.reels), heads: g.heads }; })
     // Nov 29 2026, Miles: "it should be organized in that way" (read: by year, like
     // Campaigns / Franchises). Newest year first, plays inside a year.
-    .sort((a, b) => (eventYear(b) - eventYear(a)) || (b.totalPlays - a.totalPlays)));
+    // Nov 30 2026, Miles: "the milesmusicmedia section should be ... at the bottom when you tap into edits".
+    // Adobe-side sections first, his own @milesmusicmedia jazz section last.
+    .sort((a, b) => (isMMM(a) - isMMM(b)) || (eventYear(b) - eventYear(a)) || (b.totalPlays - a.totalPlays)));
 };
+const isMMM = (sec) => sec.reels.some(r => /@milesmusicmedia/.test(r.sub || "")) ? 1 : 0;
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
 // rows the player uses, never hand-typed. Card art follows the playlist-cover
