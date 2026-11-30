@@ -2523,107 +2523,300 @@ const depthFor = (i) => 0.55 + ((i * 37) % 100) / 100; // 0.55 .. 1.55, pseudo-r
 // THE HEADLINE ACT — cursor-driven parallax on the wall (transform-only,
 // requestAnimationFrame-throttled, no layout thrash) + per-card magnet in HeroCard.
 // Touch / no-hover pointers skip the pointer effects entirely.
-// ===== INTRO #2 — Live Flip Wall (draft 2, Nov 30 2026) =====
-// Built to the recipe in 2026-11-30_MARVEL-STYLE-INTRO-IDEAS.md ("Why draft 1
-// missed"): panels SLIDE UP over each other (no hard cuts), the camera eases
-// from a 30° tilt to level while pulling back, a black block wipes across and
-// the panels keep flipping INSIDE the letters of his name, then the letters
-// turn gold on the hit. Black + gold only, name only.
-// Once per visit (add ?intro to the address to replay). Tap / scroll / key skips.
-// Reduced motion: the gold name fades in, nothing else moves.
+// ===== INTRO #2 — Live Flip Wall (draft 3, Nov 30 2026) =====
+// One <canvas>, painted from a single gold-on-black thumbnail sheet
+// (public/intro2/sheet.jpg, 24 frames, ~0.36 MB). Big panels deal pages faster
+// and faster, with motion blur, while the camera levels out of a 30° tilt; a
+// slanted edge drains the wall to black and the pages keep running INSIDE the
+// letters of his name; the letters turn solid gold on the hit; the card then
+// lifts away like the last page. Black + gold only, name only.
+// Once per visit (?intro replays · ?intro=1.4 holds one frame for checking).
+// Tap / scroll / key skips. Reduced motion: the gold name fades in, nothing moves.
+// Brightness is capped (DIM / INK) so the fast page changes stay under the
+// WCAG 2.3.1 flash limits — an estimate made from the sheet, not a lab test.
 const INTRO2_FORCE = typeof window !== "undefined" && /[?&]intro\b/.test(window.location.search);
+const INTRO2_FREEZE = (() => {
+  if (typeof window === "undefined") return null;
+  const m = /[?&]intro=([\d.]+)/.exec(window.location.search);
+  return m ? parseFloat(m[1]) : null;
+})();
 const INTRO2_WILL_PLAY = (() => {
   if (typeof window === "undefined") return false;
   if (INTRO2_FORCE) return true;
   try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
 })();
+const INTRO2_SHEET = "/intro2/sheet.jpg";
+const INTRO2_END = 3.05, INTRO2_HIT = 2.3, INTRO2_OPEN = 0.68, INTRO2_DIM = 0.42, INTRO2_INK = 0.58;
+// Start the download with the page, not after React mounts.
+const INTRO2_IMG = INTRO2_WILL_PLAY && !_reduceMotion ? Object.assign(new Image(), { src: INTRO2_SHEET }) : null;
+// Headline "Musician." — note onsets (swung eighths, 2:1), heights on the staff, valve taps.
+const I2_SWING = [0, 0.17, 0.255, 0.425, 0.51, 0.68, 0.765, 0.935, 1.02];
+const I2_PITCH = [-0.21, -0.105, -0.315, -0.21, -0.42, -0.315, -0.105, -0.21, 0];
+const I2_VALVE = { 2: 1.62, 4: 1.62, 3: 1.82 };
+
+// cubic-bezier(x1,y1,x2,y2) as a function, same curves CSS uses
+function i2Bez(x1, y1, x2, y2) {
+  return x => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0, hi = 1, u = x;
+    for (let i = 0; i < 14; i++) {
+      const bx = 3 * u * (1 - u) * (1 - u) * x1 + 3 * u * u * (1 - u) * x2 + u * u * u;
+      if (bx < x) lo = u; else hi = u;
+      u = (lo + hi) / 2;
+    }
+    return 3 * u * (1 - u) * (1 - u) * y1 + 3 * u * u * (1 - u) * y2 + u * u * u;
+  };
+}
+
+// Returns draw(t): paints the whole intro at t seconds. No state between frames.
+function intro2Painter(cvs, img) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, _isPhone ? 2 : 1.5);
+  cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+  const ctx = cvs.getContext("2d");
+  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const wall = mk(W, H), wctx = wall.getContext("2d");            // pictures: soft anyway, 1x is enough
+  const ink = mk(cvs.width, cvs.height), ictx = ink.getContext("2d"); // letters: full sharpness
+  const BG = "#0A0A0A", GOLD = "#F5C518";
+  const clamp = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const eFlip = i2Bez(0.3, 0, 0.1, 1), eCam = i2Bez(0.65, 0, 0.2, 1), eIO = i2Bez(0.6, 0, 0.3, 1);
+  const eOut = v => 1 - Math.pow(1 - clamp(v), 3);
+
+  // Panels: 5:9 pages, as big as the screen is tall. Phone = one panel.
+  const cols = Math.max(1, Math.min(4, Math.round(W / (H * 5 / 9))));
+  let fw = W / cols, fh = fw * 1.8;
+  if (fh < H) { fh = H; fw = H / 1.8; }
+  const gap = Math.max(4, Math.round(fw * 0.012)), pw = fw - gap, ph = fh - gap;
+
+  // Page turns: start slow, end at ~14 a second. Each page takes D to land, so late ones overlap.
+  const T = [], D = 0.12;
+  for (let t = 0.12, g = 0.2; t < 2.25; t += g, g = Math.max(0.07, g * 0.9)) T.push(t);
+
+  const page = (f, x, y) => {
+    f = ((f % 24) + 24) % 24;
+    wctx.drawImage(img, (f % 6) * 320 + 1, ((f / 6) | 0) * 576 + 1, 318, 574, x, y, pw, ph);
+  };
+  const panel = (x, y, tc, base) => {
+    let n = 0; while (n < T.length && tc >= T[n]) n++;      // pages started
+    let a = n; while (a > 0 && tc < T[a - 1] + D) a--;      // pages landed
+    wctx.save(); wctx.beginPath(); wctx.rect(x, y, pw, ph); wctx.clip();
+    page(base + a, x, y);
+    for (let k = a; k < n; k++) {
+      const off = (1 - eFlip((tc - T[k]) / D)) * ph;
+      // shadow the incoming page throws on the one below
+      const sh = wctx.createLinearGradient(0, y + off - ph * 0.14, 0, y + off);
+      sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.65)");
+      wctx.globalAlpha = 1; wctx.fillStyle = sh; wctx.fillRect(x, y + off - ph * 0.14, pw, ph * 0.14);
+      // motion blur: where the page was over the last ~13 ms, oldest first
+      let i = 0;
+      for (let s = 3; s >= 0; s--) {
+        const o = s ? (1 - eFlip((tc - s * 0.0045 - T[k]) / D)) * ph : off;
+        if (s && o - off < 1.5) continue;
+        wctx.globalAlpha = 1 / ++i;
+        page(base + k + 1, x, y + o);
+      }
+      wctx.globalAlpha = 1;
+    }
+    wctx.restore();
+  };
+
+  // Name: two lines, as wide as the screen allows.
+  const FAM = "Outfit, system-ui, sans-serif";
+  const setLS = (g, px) => { try { g.letterSpacing = (-0.02 * px).toFixed(2) + "px"; } catch { /* older Safari: default spacing */ } };
+  ctx.font = `800 100px ${FAM}`; setLS(ctx, 100);
+  const w100 = ctx.measureText("SPEARMAN").width || 540;
+  const capR = (ctx.measureText("M").actualBoundingBoxAscent || 70) / 100;
+  const fpx = Math.min((_isPhone ? 0.9 : 0.84) * W * 100 / w100, 0.34 * H);
+  const FONT = `800 ${fpx.toFixed(1)}px ${FAM}`, lh = fpx * 0.86, cap = fpx * capR;
+  const b1 = (cap - lh) / 2, b2 = (cap + lh) / 2;
+  const text = (g, s, stroke) => {
+    g.save(); g.translate(W / 2, H / 2); g.scale(s, s);
+    g.font = FONT; g.textAlign = "center"; g.textBaseline = "alphabetic"; setLS(g, fpx);
+    if (stroke) { g.strokeText("MILES", 0, b1); g.strokeText("SPEARMAN", 0, b2); }
+    else { g.fillText("MILES", 0, b1); g.fillText("SPEARMAN", 0, b2); }
+    g.restore();
+  };
+
+  const vig = wctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+  vig.addColorStop(0, "rgba(10,10,10,0)"); vig.addColorStop(1, "rgba(10,10,10,.6)");
+  const sl = H * 0.18; // slant of the wipe edge
+
+  return t => {
+    const hit = clamp((t - INTRO2_HIT) / 0.1);
+
+    // 1 — the wall, through one eased camera move (30° tilt + close → level, then a slow push)
+    if (hit < 1) {
+      wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.globalAlpha = 1;
+      wctx.fillStyle = BG; wctx.fillRect(0, 0, W, H);
+      const k = eCam(t / 1.4);
+      const sc = (1.75 - 0.75 * k) * (1 + 0.06 * clamp((t - 1.4) / (INTRO2_END - 1.4)));
+      wctx.translate(W / 2, H / 2); wctx.rotate(-Math.PI / 6 * (1 - k)); wctx.scale(sc, sc);
+      for (let r = -1; r <= 1; r++) for (let c = -1; c <= cols; c++) {
+        panel((c - (cols - 1) / 2) * fw - fw / 2 + gap / 2, r * fh - fh / 2 + gap / 2,
+          t - (c + 1) * 0.03 - (r + 1) * 0.02, c * 7 + r * 11 + 48);
+      }
+      wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.globalAlpha = 1;
+      wctx.fillStyle = vig; wctx.fillRect(0, 0, W, H);
+    }
+
+    // 2 — screen: black, then the wall wherever the wipe has not reached yet
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    const li = clamp((t - 0.7) / 0.25); // letters arriving
+    const wp = eIO((t - 1.0) / 0.75), xe = -sl + wp * (W + 2 * sl);
+    if (hit < 1 && wp < 1) {
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(xe + sl / 2, 0); ctx.lineTo(W + 1, 0); ctx.lineTo(W + 1, H); ctx.lineTo(xe - sl / 2, H);
+      ctx.closePath(); ctx.clip();
+      // Bright while the pages are still slow enough to read (3 turns), down to DIM before they speed up,
+      // then a step further back as the name arrives.
+      const dim = INTRO2_DIM + (INTRO2_OPEN - INTRO2_DIM) * (1 - eIO((t - 0.5) / 0.3));
+      ctx.globalAlpha = dim * clamp(t / 0.18) * (1 - 0.45 * li);
+      ctx.drawImage(wall, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    // 3 — the name: pages keep running inside the letters
+    const s = t >= INTRO2_HIT ? 1 + 0.05 * (1 - eOut((t - INTRO2_HIT) / 0.3)) : 1 + 0.32 * (1 - eOut((t - 0.7) / 0.9));
+    if (li > 0 && hit < 1) {
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
+      ictx.clearRect(0, 0, W, H);
+      ictx.fillStyle = BG; text(ictx, s);
+      // pages inside the letters brighten once the wall behind has gone dark, so the beat before the hit builds
+      ictx.globalCompositeOperation = "source-atop"; ictx.globalAlpha = INTRO2_INK + (0.94 - INTRO2_INK) * eIO((t - 1.5) / 0.6);
+      ictx.drawImage(wall, 0, 0, W, H);
+      ctx.globalAlpha = li; ctx.drawImage(ink, 0, 0, W, H);
+      // Gold outline = stroke minus fill. A plain strokeText also traces the seams inside each letter
+      // (the font's shapes overlap), which shows as stray lines through E, A, M, R.
+      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
+      ictx.clearRect(0, 0, W, H);
+      ictx.strokeStyle = GOLD; ictx.lineWidth = 2 * Math.max(1.25, fpx * 0.009); ictx.lineJoin = "round";
+      text(ictx, s, true);
+      ictx.globalCompositeOperation = "destination-out"; ictx.fillStyle = "#000"; text(ictx, s);
+      ictx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = li * (1 - hit) * 0.85; ctx.drawImage(ink, 0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    // the wipe's leading edge: one thin gold line
+    if (wp > 0 && wp < 1) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, 6 * wp * (1 - wp));
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.shadowColor = GOLD; ctx.shadowBlur = 18 * dpr;
+      ctx.beginPath(); ctx.moveTo(xe + sl / 2, 0); ctx.lineTo(xe - sl / 2, H); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4 — the hit: solid gold, one pass of light, a glow that settles
+    if (hit > 0) {
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
+      ictx.clearRect(0, 0, W, H);
+      ictx.fillStyle = GOLD; text(ictx, s);
+      const sw = (t - 2.42) / 0.5;
+      if (sw > 0 && sw < 1) {
+        const x = -W * 0.25 + eIO(sw) * W * 1.5, b = W * 0.09;
+        const g = ictx.createLinearGradient(x - b, 0, x + b, b * 0.7);
+        g.addColorStop(0, "rgba(255,247,205,0)"); g.addColorStop(0.5, "rgba(255,247,205,.9)"); g.addColorStop(1, "rgba(255,247,205,0)");
+        ictx.globalCompositeOperation = "source-atop"; ictx.fillStyle = g; ictx.fillRect(0, 0, W, H);
+      }
+      ctx.save();
+      ctx.globalAlpha = hit;
+      ctx.shadowColor = `rgba(245,197,24,${(0.22 + 0.55 * (1 - eOut((t - INTRO2_HIT) / 0.5))).toFixed(3)})`;
+      ctx.shadowBlur = fpx * 0.3 * dpr;
+      ctx.drawImage(ink, 0, 0, W, H);
+      ctx.restore();
+    }
+  };
+}
+
 function IntroFlipWall() {
   const [on, setOn] = useState(INTRO2_WILL_PLAY);
-  const [go, setGo] = useState(false);   // starts the clock once thumbnails are in
   const [out, setOut] = useState(false);
-  const loaded = useRef(0);
-  const cols = _isPhone ? 5 : 10, rows = _isPhone ? 7 : 5, layers = 3;
-  const n = cols * rows;
-  // Same thumbnails the Home wall already loads, so the intro adds ~no weight.
-  const pool = _allFlat.slice(0, _isPhone ? 20 : 32).filter(r => thumbOf(r));
+  const cvsRef = useRef(null);
   useEffect(() => {
     if (!on) return;
-    try { sessionStorage.setItem("intro2Seen", "1"); } catch {}
-    const t = setTimeout(() => setGo(true), 900); // never wait long on slow thumbnails
-    const skip = () => setOut(true);
+    try { sessionStorage.setItem("intro2Seen", "1"); } catch { /* private mode: plays again next visit */ }
+    let dead = false, started = false, raf = 0;
+    const finish = () => { if (!dead) { dead = true; setOut(true); } };
     const evs = ["pointerdown", "wheel", "keydown", "touchmove"];
-    evs.forEach(e => window.addEventListener(e, skip, { passive: true }));
+    evs.forEach(e => window.addEventListener(e, finish, { passive: true }));
     document.documentElement.style.overflow = "hidden";
-    return () => { clearTimeout(t); evs.forEach(e => window.removeEventListener(e, skip)); document.documentElement.style.overflow = ""; };
+    const timers = [];
+    const img = INTRO2_IMG;
+    if (_reduceMotion || !img) timers.push(setTimeout(finish, 1500));
+    else {
+      timers.push(setTimeout(() => { if (!started) finish(); }, 2500)); // slow line: skip the intro, never stall the site
+      const imgReady = new Promise((res, rej) => {
+        if (img.complete && img.naturalWidth) return res();
+        img.addEventListener("load", res, { once: true }); img.addEventListener("error", rej, { once: true });
+      }).then(() => (img.decode // decode off the main thread, but never wait on it (a background tab may not answer)
+        ? Promise.race([img.decode().catch(() => {}), new Promise(r => timers.push(setTimeout(r, 300)))])
+        : null));
+      // Outfit arrives through an @import further down the page, so ask until the face exists (cap 0.9 s).
+      const fontReady = new Promise(res => {
+        const f0 = performance.now();
+        const ask = () => {
+          if (dead || !document.fonts || !document.fonts.load) return res();
+          document.fonts.load("800 100px Outfit").then(got => {
+            if ((got && got.length) || performance.now() - f0 > 900) res();
+            else timers.push(setTimeout(ask, 60));
+          }).catch(res);
+        };
+        ask();
+      });
+      Promise.all([imgReady, fontReady]).then(() => {
+        if (dead || !cvsRef.current) return;
+        started = true;
+        const draw = intro2Painter(cvsRef.current, img);
+        if (INTRO2_FREEZE != null) { draw(INTRO2_FREEZE); return; }
+        let t0 = 0; // clock starts on the first frame the screen really paints (a tab opened in the background waits)
+        const tick = now => {
+          if (dead) return;
+          if (!t0) t0 = now;
+          const t = Math.max(0, (now - t0) / 1000);
+          draw(Math.min(t, INTRO2_END));
+          if (t >= INTRO2_END) finish(); else raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      }).catch(e => { console.warn("intro2 skipped:", e); finish(); });
+    }
+    return () => {
+      dead = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      evs.forEach(e => window.removeEventListener(e, finish));
+      document.documentElement.style.overflow = "";
+    };
   }, [on]);
   useEffect(() => {
     if (!out) return;
     document.documentElement.style.overflow = "";
     window.dispatchEvent(new Event("intro2:done")); // Home's headline starts as the intro lifts
-    const t = setTimeout(() => setOn(false), 480);
+    const t = setTimeout(() => setOn(false), 620);
     return () => clearTimeout(t);
   }, [out]);
-  if (!on || !pool.length) return null;
-  const onImg = () => { loaded.current += 1; if (loaded.current >= Math.ceil(n * 0.7)) setGo(true); };
-  const name = <div className="i2-t">Miles<br />Spearman</div>;
+  if (!on) return null;
   return (
-    <div className={"i2" + (go ? " i2-go" : "") + (out ? " i2-out" : "")} aria-hidden="true"
-      onAnimationEnd={e => { if (e.animationName === "i2end") setOut(true); }}>
+    <div className={"i2" + (out ? " i2-out" : "")} aria-hidden="true">
       <style>{`
-        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;overflow:hidden;isolation:isolate;transition:opacity .45s ease}
-        .i2-out{opacity:0;pointer-events:none}
-        .i2-go{animation:i2end 2.95s linear forwards}
-        @keyframes i2end{from{outline-offset:0}to{outline-offset:.01px}}
-        /* the wall, seen through one eased camera move */
-        .i2-cam{position:absolute;inset:-25%;display:grid;gap:8px;align-content:center;opacity:0;transform:rotate(-30deg) scale(2.6);will-change:transform}
-        .i2-go .i2-cam{animation:i2cam 2.95s linear forwards,i2in .25s ease forwards}
-        @keyframes i2in{to{opacity:1}}
-        @keyframes i2cam{
-          0%{transform:rotate(-30deg) scale(2.6);animation-timing-function:cubic-bezier(.65,0,.2,1)}
-          46%{transform:rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.3,0,.4,1)}
-          100%{transform:rotate(0deg) scale(1.09)}
-        }
-        /* each panel is a small stack: the next picture slides up over the last */
-        .i2-tile{position:relative;aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#151515}
-        .i2-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-        .i2-tile img.s{transform:translateY(102%) scaleY(1.35);transform-origin:50% 0}
-        .i2-go .i2-tile img.s{animation:i2up .2s cubic-bezier(.2,.8,.2,1) calc(var(--w) + var(--j) * .5s) forwards}
-        @keyframes i2up{to{transform:none}}
-        /* black block wipes across; white letters on "multiply" stay as windows onto the wall */
-        .i2-matte,.i2-gold{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-        .i2-matte{background:#0A0A0A;color:#fff;mix-blend-mode:multiply;
-          -webkit-mask-image:linear-gradient(90deg,#000 0,#000 46%,transparent 54%);mask-image:linear-gradient(90deg,#000 0,#000 46%,transparent 54%);
-          -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-position:100% 0;mask-position:100% 0}
-        .i2-go .i2-matte{animation:i2wipeIn .8s cubic-bezier(.6,0,.3,1) .85s forwards}
-        @keyframes i2wipeIn{to{-webkit-mask-position:0 0;mask-position:0 0}}
-        .i2-t{font-family:${F};font-weight:800;text-transform:uppercase;text-align:center;line-height:.86;letter-spacing:-.02em;font-size:min(15vw,40vh);white-space:nowrap}
-        /* the hit: letters turn gold */
-        .i2-gold{color:#F5C518;opacity:0;transform:scale(1.05)}
-        .i2-go .i2-gold{animation:i2hit .24s cubic-bezier(.2,.9,.2,1) 2.3s forwards}
-        @keyframes i2hit{to{opacity:1;transform:none}}
+        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;overflow:hidden;transition:transform .55s cubic-bezier(.7,0,.2,1);will-change:transform}
+        .i2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#F5C518;opacity:0}
+        .i2-out{transform:translateY(-101%);pointer-events:none}
+        .i2-out::after{opacity:1}
+        .i2-c{position:absolute;inset:0;width:100%;height:100%;display:block}
+        .i2-rm{display:none}
         @media (prefers-reduced-motion: reduce){
-          .i2-cam,.i2-matte{display:none}
-          .i2-go{animation-duration:1.5s}
-          .i2-go .i2-gold{animation:i2hit .6s ease .1s forwards}
-          .i2-gold{transform:none}
+          .i2{transition:opacity .45s ease}
+          .i2-out{transform:none;opacity:0}
+          .i2-c,.i2::after{display:none}
+          .i2-rm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:${F};font-weight:800;text-transform:uppercase;line-height:.86;letter-spacing:-.02em;font-size:min(15vw,40vh);white-space:nowrap;color:#F5C518;animation:i2rm .6s ease .1s both}
+          @keyframes i2rm{from{opacity:0}to{opacity:1}}
         }
       `}</style>
-      <div className="i2-cam" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {Array.from({ length: n }, (_, i) => {
-          const c = i % cols, row = Math.floor(i / cols);
-          return (
-            <div key={i} className="i2-tile" style={{ "--w": `${((c + row) * 0.035).toFixed(3)}s` }}>
-              {Array.from({ length: layers + 1 }, (_, j) => (
-                <img key={j} className={j ? "s" : undefined} style={j ? { "--j": j } : undefined} alt="" decoding="async"
-                  onLoad={j ? undefined : onImg} onError={j ? undefined : onImg}
-                  src={thumbOf(pool[(i * 7 + j * 11) % pool.length])} />
-              ))}
-            </div>
-          );
-        })}
-      </div>
-      <div className="i2-matte">{name}</div>
-      <div className="i2-gold">{name}</div>
+      <canvas ref={cvsRef} className="i2-c" />
+      <div className="i2-rm">Miles<br />Spearman</div>
     </div>
   );
 }
@@ -2742,39 +2935,74 @@ function OpeningWall() {
             it something that it like a sticky note or something more creatively
             chill". Same words, on a sticky note. */}
         <span className="tc-sticky" data-eyebrow="" style={{ display: "inline-block", position: "relative", fontFamily: "'Caveat', cursive", fontSize: 22, fontWeight: 600, lineHeight: 1.15, color: "#3A3323", background: "#FFE97A", padding: "12px 18px 14px", borderRadius: 2, transform: "rotate(-2.5deg)", boxShadow: "0 8px 20px rgba(0,0,0,0.45)", marginBottom: 18 }}>Social Producer @Adobe | San Francisco</span>
-        <h1 className={"i2h" + (wordsGo ? " i2h-go" : "")} style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
-          {/* Creative. — letters fly in from scattered spots and tilt, like cut-out pieces landing */}
-          <span className="i2w i2-creative" aria-label="Creative.">{"Creative".split("").map((ch, k) => (
-            <span key={k} aria-hidden="true" style={{ "--k": k, "--x": `${((k * 53) % 7 - 3) * 40}px`, "--y": `${((k * 31) % 5 - 2) * 50}px`, "--r": `${((k * 17) % 9 - 4) * 12}deg` }}>{ch}</span>
-          ))}<span aria-hidden="true" className="i2dot" style={{ color: C.mint, "--k": 8 }}>.</span></span><br />
-          {/* Producer. — a clip on a timeline: wipes in left to right behind a playhead, then snaps */}
-          <span className="i2w i2-producer"><span className="i2clip">Producer<span style={{ color: C.mint }}>.</span></span><span className="i2head" aria-hidden="true" /></span><br />
-          {/* Musician. — letters drop on the beat, like keys being struck, then settle */}
-          <span className="i2w i2-musician" aria-label="Musician." style={{ color: C.goldInk }}>{"Musician.".split("").map((ch, k) => (
-            <span key={k} aria-hidden="true" style={{ "--k": k }}>{ch}</span>
+        <h1 className={"i2h" + (wordsGo ? " i2h-go" : "")} aria-label="Creative. Producer. Musician." style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
+          {/* Creative. — his work runs through the letters like a reel, then the word prints solid */}
+          <span className="i2w i2-creative" aria-hidden="true"><span className="i2reel">Creative</span><span className="i2dot" style={{ color: C.mint }}>.</span></span><br />
+          {/* Producer. — three shots, hard cuts: wide, tight, final (his jump-cut edit), framed by a viewfinder */}
+          <span className="i2w i2-producer" aria-hidden="true"><span className="i2cut"><span className="i2shot">Producer<span style={{ color: C.mint }}>.</span></span></span><span className="i2vf"><i /><i /><i /><i /><b>REC</b></span></span><br />
+          {/* Musician. — letters land as notes on a staff in swung eighths, resolve to the line, then three valve taps */}
+          <span className="i2w i2-musician" aria-hidden="true" style={{ color: C.goldInk }}><span className="i2staff"><i /><i /><i /><i /><i /></span>{"Musician.".split("").map((ch, k) => (
+            <span key={k} className={"i2n" + (I2_VALVE[k] != null ? " i2v" : "")} style={{ "--t": `${I2_SWING[k]}s`, "--n": `${I2_PITCH[k]}em`, "--k": k, "--v": `${I2_VALVE[k] || 0}s` }}>{ch}</span>
           ))}</span>
         </h1>
         <style>{`
-          .i2h{--d0:.2s}
-          .i2h .i2w{display:inline-block;white-space:nowrap}
-          .i2-creative>span{display:inline-block;opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.6)}
-          .i2h-go .i2-creative>span{animation:i2land .7s cubic-bezier(.2,1.4,.4,1) calc(var(--d0) + var(--k) * .045s) forwards}
-          @keyframes i2land{to{opacity:1;transform:none}}
-          .i2-producer{position:relative}
-          .i2clip{display:inline-block;clip-path:inset(-10% 100% -10% 0)}
-          .i2h-go .i2clip{animation:i2wipe .55s cubic-bezier(.7,0,.2,1) calc(var(--d0) + .55s) forwards}
-          @keyframes i2wipe{to{clip-path:inset(-10% -2% -10% 0)}}
-          .i2head{position:absolute;top:-4%;bottom:-4%;left:0;width:3px;background:${C.goldInk};box-shadow:0 0 14px ${C.goldInk};opacity:0}
-          .i2h-go .i2head{animation:i2play .55s cubic-bezier(.7,0,.2,1) calc(var(--d0) + .55s) forwards}
-          @keyframes i2play{0%{left:0;opacity:1}90%{left:100%;opacity:1}100%{left:100%;opacity:0}}
-          .i2-musician>span{display:inline-block;opacity:0;transform:translateY(-70%)}
-          .i2h-go .i2-musician>span{animation:i2beat .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d0) + 1.15s + var(--k) * .09s) forwards,i2bob 2.4s ease-in-out calc(var(--d0) + 2.6s + var(--k) * .14s) infinite}
-          @keyframes i2beat{0%{opacity:0;transform:translateY(-70%)}60%{opacity:1;transform:translateY(8%) scaleY(.88)}100%{opacity:1;transform:none}}
-          @keyframes i2bob{0%,100%{transform:none}50%{transform:translateY(-5%)}}
+          .i2h{--d0:.35s;--p0:calc(var(--d0) + .72s);--m0:calc(var(--d0) + 1.34s)}
+          .i2h .i2w{display:inline-block;position:relative;white-space:nowrap}
+
+          .i2reel{display:inline-block;opacity:0;background-image:url(${INTRO2_SHEET}),linear-gradient(#8a6f12,#8a6f12);background-blend-mode:screen,normal;background-size:600% auto,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text}
+          .i2h-go .i2reel{animation:i2reel .8s step-end var(--d0) forwards}
+          @keyframes i2reel{
+            0%{opacity:1;color:transparent;background-position:0% 10%,0 0}
+            11%{background-position:40% 36%,0 0}
+            22%{background-position:80% 62%,0 0}
+            33%{background-position:20% 88%,0 0}
+            44%{background-position:60% 10%,0 0}
+            55%{background-position:100% 36%,0 0}
+            66%{background-position:0% 62%,0 0}
+            77%{background-position:40% 88%,0 0}
+            88%{background-position:80% 36%,0 0}
+            100%{opacity:1;color:${C.white};background-position:0 0,0 0}
+          }
+          .i2h-go .i2-creative{animation:i2stamp .5s cubic-bezier(.2,1.5,.4,1) calc(var(--d0) + .8s)}
+          @keyframes i2stamp{from{transform:scale(1.07)}to{transform:none}}
+          .i2dot{display:inline-block;opacity:0;transform:scale(0)}
+          .i2h-go .i2dot{animation:i2dot .4s cubic-bezier(.3,1.9,.5,1) calc(var(--d0) + .86s) forwards}
+          @keyframes i2dot{to{opacity:1;transform:none}}
+
+          .i2cut{display:inline-block;opacity:0}
+          .i2h-go .i2cut{animation:i2cut .66s step-end var(--p0) forwards}
+          @keyframes i2cut{0%{opacity:1;clip-path:inset(-.04em -.03em)}100%{opacity:1;clip-path:none}}
+          .i2shot{display:inline-block;transform-origin:50% 56%}
+          .i2h-go .i2shot{animation:i2shot .66s step-end var(--p0)}
+          @keyframes i2shot{0%{transform:scale(.5)}33%{transform:scale(2.2) translateX(9%)}66%,100%{transform:none}}
+          .i2vf{position:absolute;inset:.02em -.08em .04em;opacity:0;pointer-events:none}
+          .i2h-go .i2vf{animation:i2vf .66s step-end var(--p0)}
+          @keyframes i2vf{0%{opacity:1;transform:scale(.6)}33%{opacity:1;transform:none}66%,100%{opacity:0}}
+          .i2vf i{position:absolute;width:.16em;height:.16em;border:0 solid ${C.goldInk}}
+          .i2vf i:nth-child(1){left:0;top:0;border-width:2px 0 0 2px}
+          .i2vf i:nth-child(2){right:0;top:0;border-width:2px 2px 0 0}
+          .i2vf i:nth-child(3){left:0;bottom:0;border-width:0 0 2px 2px}
+          .i2vf i:nth-child(4){right:0;bottom:0;border-width:0 2px 2px 0}
+          .i2vf b{position:absolute;left:.24em;top:.1em;display:flex;align-items:center;gap:.5em;font-size:max(10px,.1em);line-height:1;letter-spacing:.12em;font-weight:700;color:${C.goldInk}}
+          .i2vf b::before{content:"";width:.7em;height:.7em;border-radius:50%;background:#FF4B3A}
+
+          .i2staff{position:absolute;left:-.05em;right:-.05em;top:.05em;height:.84em;pointer-events:none}
+          .i2staff i{position:absolute;left:0;right:0;height:max(1px,.014em);background:currentColor;opacity:0;transform-origin:0 50%}
+          .i2staff i:nth-child(2){top:25%}.i2staff i:nth-child(3){top:50%}.i2staff i:nth-child(4){top:75%}.i2staff i:nth-child(5){top:100%}
+          .i2h-go .i2staff i{animation:i2staff 1.62s cubic-bezier(.6,0,.2,1) calc(var(--m0) - .14s) both}
+          @keyframes i2staff{0%{opacity:0;transform:scaleX(0)}16%{opacity:.42;transform:scaleX(1)}76%{opacity:.42;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+          .i2n{display:inline-block;opacity:0}
+          .i2h-go .i2n{animation:i2note .16s cubic-bezier(.2,.9,.3,1) calc(var(--m0) + var(--t)) forwards,i2res .5s cubic-bezier(.3,1.5,.5,1) calc(var(--m0) + 1.2s + var(--k) * .014s) forwards}
+          .i2h-go .i2n.i2v{animation:i2note .16s cubic-bezier(.2,.9,.3,1) calc(var(--m0) + var(--t)) forwards,i2res .5s cubic-bezier(.3,1.5,.5,1) calc(var(--m0) + 1.2s + var(--k) * .014s) forwards,i2valve .2s cubic-bezier(.4,0,.4,1) calc(var(--m0) + var(--v))}
+          @keyframes i2note{from{opacity:0;transform:translateY(calc(var(--n) - .12em)) scale(1.2)}to{opacity:1;transform:translateY(var(--n))}}
+          @keyframes i2res{from{transform:translateY(var(--n))}to{transform:none}}
+          @keyframes i2valve{50%{transform:translateY(.1em)}}
+
           @keyframes i2drift{0%{transform:rotate(-3deg) translate3d(0,0,0)}100%{transform:rotate(-3deg) translate3d(-2.5%,-1.5%,0)}}
           @media (prefers-reduced-motion: reduce){
-            .i2-creative>span,.i2-musician>span,.i2clip{animation:none!important;opacity:1;transform:none;clip-path:none}
-            .i2head{display:none}
+            .i2reel,.i2dot,.i2cut,.i2shot,.i2n,.i2-creative{animation:none!important;opacity:1;transform:none;clip-path:none}
+            .i2reel{background:none;color:inherit}
+            .i2vf,.i2staff{display:none}
           }
         `}</style>
         <span style={{ display: "inline-flex", marginTop: 34, animation: "cuebounce 1.8s ease-in-out infinite", fontFamily: F, fontSize: 13, fontWeight: 600, color: C.gray, border: `1px solid ${C.border}`, borderRadius: 100, padding: "9px 18px", background: "rgba(var(--c-bg-rgb),0.6)" }}>↓ scroll</span>
