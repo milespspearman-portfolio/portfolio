@@ -1488,7 +1488,8 @@ const shelfStats = () => {
       : (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
-    if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
+    // Nov 29 2026 (fix list #9): newest first, same as the Timeline.
+    if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || seasonRank(a) - seasonRank(b) || eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
@@ -1991,7 +1992,7 @@ function SetListTile({ item, live, onActivate, innerRef }) {
   );
 }
 
-function SetList() {
+function SetList({ embedded = false }) {
   const [active, setActive] = useState(-1);
   const tiles = useRef([]);
   const ratios = useRef(new Map());
@@ -2033,7 +2034,7 @@ function SetList() {
   }));
   useEffect(() => () => { if (io.current) { io.current.disconnect(); io.current = null; } ratios.current.clear(); }, []);
   return (
-    <section id="set-list" style={{ padding: "24px clamp(24px, 5vw, 80px) 64px" }}>
+    <section id="set-list" style={{ padding: embedded ? "0 0 56px" : "24px clamp(24px, 5vw, 80px) 64px" }}>
       {/* 1400 so five text columns are five readable columns. At the old
           860-ish measure each one lands near 30 characters, which is a word a
           line and reads as broken rather than as five write-ups. */}
@@ -3071,7 +3072,7 @@ function CareerTimeline() {
                   </span>
                   <span style={{ minWidth: 0 }}>
                     <span className="tl-cat" style={{ display: "block", fontFamily: F, fontSize: 10, fontWeight: 700, color: inkHue(cat.accent), letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>{cat.chip}</span>
-                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{ev.title}</span>
+                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{SECTION_TITLES[SECTION_MERGE[ev.title] || ev.title] || ev.title}</span>
                     {ev.role && <span style={{ display: "block", fontFamily: F, fontSize: 12.5, color: "rgba(var(--c-ink-rgb),0.72)", marginTop: 4, lineHeight: 1.4 }}>{ev.role}</span>}
                     {EVENT_BRANDS[ev.title] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.title]}</span>}
                     <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 6 }}>{reels.length} {reels.length === 1 ? "video" : "videos"}</span>
@@ -3725,7 +3726,7 @@ function FeedEnd({ door, doors }) {
                 <span className="fd-fr">{o.items[0] && <img src={thumbOf(o.items[0].reel)} alt="" loading="lazy" decoding="async" />}</span>
                 <span className="fd-hue" style={{ background: o.hue }} />
                 <span className="fd-l">{o.label}</span>
-                <span className="fd-m">{o.count} videos · {fmtPlays(o.plays)} plays</span>
+                <span className="fd-m">{o.items.length} videos · {fmtPlays(o.setPlays)} plays</span>
               </a>
             </li>
           ))}
@@ -4055,9 +4056,13 @@ function WorkGridPage() {
           <h1 className="serif-h" style={{ fontSize: "clamp(56px, 8vw, 104px)", margin: "0 0 12px 0" }}>Work</h1>
           <p style={{ fontFamily: F, fontSize: 16, color: C.gray, margin: "0 0 48px 0", maxWidth: 560 }}>{TOTAL_REELS} videos · {fmtPlays(TOTAL_PLAYS)} plays.</p>
         </FadeIn>
-        {/* Nov 29 2026: the "Featured Work" chapter-card grid (RoleCardGrid) came out,
-            Miles: "i think the featured work is redundant we can delete rhe card dgrid".
-            The chapter rows below already link every chapter. */}
+        {/* Nov 29 2026: Miles's five picks with write-ups (the Set List) moved from
+            the bottom of #/work to the top (fix list #3, recruiter call). */}
+        <SetList embedded />
+        <FadeIn delay={0.08}>
+          <h2 className="serif-h chap-h" style={{ margin: "0 0 32px" }}>Featured Work</h2>
+          <RoleCardGrid />
+        </FadeIn>
         {chapters.map(ch => (ch.tiles.length > 0 || ch.more > 0) && (
           <section className="chap" key={ch.slug}>
             <div className="chap-head">
@@ -4821,7 +4826,7 @@ export default function Portfolio() {
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
-        {route.kind === "work" && (<><WorkGridPage /><SetList /></>)}
+        {route.kind === "work" && <WorkGridPage />}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
         {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
@@ -4916,12 +4921,8 @@ export default function Portfolio() {
           </FadeIn>
         </section>
 
-        {/* ===== HERO ROW — the playing cards, twin marquees under About ===== */}
-        <section className="m-herorow" style={{ padding: "12px clamp(24px, 5vw, 80px) 28px" }}>
-          <FadeIn>
-            <HeroRow />
-          </FadeIn>
-        </section>
+        {/* Hero row removed Nov 29 2026 (fix list #6, Miles: "yes i think we are deleting thay"):
+            it repeated the opening wall's most-played reels. The fun row stays. */}
 
         {/* "What I'm Working On Now" removed Sep 22 2026 (Miles). */}
 
