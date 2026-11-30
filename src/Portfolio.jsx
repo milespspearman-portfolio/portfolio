@@ -1361,7 +1361,9 @@ const editedSections = () => {
   if (_editedSections) return _editedSections;
   const secs = new Map(); // section -> {base, reels}
   for (const ev of eventStats) for (const r of ev.reels) {
-    if (!reelRoleTabs(r)[4]) continue;
+    // Nov 29 2026, Miles: "also the edits doesnt include the trevor noah video and alysa liu".
+    // His playlist-level Edited word (MATRIX_OVERRIDES) counts too, not only per-reel cut tags.
+    if (!reelRoleTabs(r)[4] && !(MATRIX_OVERRIDES[ev.event] || {}).Edited) continue;
     const mv = ROW_CHAPTER[r.title];
     const section = mv ? mv.section : SECTION_MERGE[ev.event] || ev.event;
     if (!secs.has(section)) {
@@ -1373,7 +1375,9 @@ const editedSections = () => {
   }
   return (_editedSections = [...secs.values()]
     .map(x => { const g = groupSection(x.base.event, x.reels); return { ...sectionStats(x.base, g.reels), heads: g.heads }; })
-    .sort((a, b) => b.totalPlays - a.totalPlays));
+    // Nov 29 2026, Miles: "it should be organized in that way" (read: by year, like
+    // Campaigns / Franchises). Newest year first, plays inside a year.
+    .sort((a, b) => (eventYear(b) - eventYear(a)) || (b.totalPlays - a.totalPlays)));
 };
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
