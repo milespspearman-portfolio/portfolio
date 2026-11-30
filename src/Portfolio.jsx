@@ -276,6 +276,10 @@ const creditOf = (r) => ROLE_CREDITS[shortcodeOf(r)] || "";
 // - A parenthetical he wrote stays in the string verbatim and is read as a note,
 //   not a code. "no concept" strips the Concept half of that row's D.
 const REEL_TAGS = {
+  // Nov 29 2026, Miles: "pleasd fix the chapter pages the trevor noah and alysa (dont forget i also shot those too"
+  // E lights the edit chip; their own role line ("Shot, edited, and creative directed") stays visible beside it.
+  "’26 Adobe For All: Trevor Noah": "E",
+  "’26 Adobe For All: Alysa Liu": "E",
   // Side Projects
   "@UofCincy Social": "EE, H",
   "TacoBell x Upworthy Feature": "H",
@@ -4091,6 +4095,8 @@ function BucketIntro({ bucket }) {
 // open on the page (openKey lives on BucketPage), so only one <video> mounts.
 // Under a video whose plays read N/A (VideoBlock and the Event Coverage strip).
 const NA_NOTE = "LinkedIn and Instagram carousel posts don't publish view counts, so those show N/A.";
+// Nov 29 2026, Miles: "the trvoe and alysa will have to be N/A as they are not public". N/A stays; the carousel note above is not their reason, so it hides on Frame.io links.
+const showNaNote = (r) => !r.plays && platformOf(r) !== "Frame.io";
 
 function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
   const [h, setH] = useState(false);
@@ -4136,7 +4142,7 @@ function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
         {/* Role and plays stay, small, under the video (his pick e). */}
         <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "6px 0 0" }}>
           <CreditChip reel={reel} md />
-          {roleLine && <span className={roleChipsOf(reel).length ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
+          {roleLine && <span className={roleChipsOf(reel).length && !reel.role ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{roleLine}</span>}
           <span style={{ fontFamily: F, fontSize: 13, color: C.gray, fontVariantNumeric: "tabular-nums" }}>{playsLabel(reel)}</span>
         </span>
         <span style={{ display: "block", fontFamily: F, fontSize: 13, color: C.gray, margin: "4px 0 0" }}>{subTag(reel)}</span>
@@ -4147,7 +4153,7 @@ function VideoBlock({ reel, open, onToggle, roleLine, watchHref }) {
             <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "3px 0 0", maxWidth: "56ch" }}>{why[1]}</p>
           </>
         )}
-        {!reel.plays && (
+        {showNaNote(reel) && (
           <p style={{ fontFamily: F, fontSize: 13, color: C.gray, lineHeight: 1.5, margin: "8px 0 0", maxWidth: "56ch" }}>{NA_NOTE}</p>
         )}
         <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
@@ -4268,7 +4274,6 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
     const home = SECTION_MERGE[(REEL_HOME.get(r) || {}).event] ? REEL_HOME.get(r) : null;
     return r.role || (home && home.role) || ev.role || (REEL_HOME.get(r) || {}).role || "";
   };
-  const credits = creditLinesOf(ev);
   return (
     <section style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
       <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
@@ -4277,9 +4282,8 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
       <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: 0, fontVariantNumeric: "tabular-nums" }}>
         {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
       </p>
-      {credits.map(line => (
-        <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
-      ))}
+      {/* Nov 29 2026, Miles: "pleasd fix the chapter pages". The credit lines sat between
+          the header and the first video; they now close the project, Tyler's shape. */}
       <div style={{ marginTop: 8 }}>
         <SwipeStrip reels={ev.reels} accent={(TL_CAT[BUCKET_OF[ev.event]] || TL_CAT["Event Coverage"]).accent} swipe={swipe} onSwipe={onSwipe} centered
           eyebrowOf={r => headOf.get(r)}
@@ -4289,19 +4293,19 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
             return (
               <>
                 <CreditChip reel={r} md />
-                {role && <span className={roleChipsOf(r).length ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{role}</span>}
+                {role && <span className={roleChipsOf(r).length && !r.role ? "role-dup" : undefined} style={{ fontFamily: F, fontSize: 13, fontWeight: 600, color: C.mint, lineHeight: 1.4 }}>{role}</span>}
               </>
             );
           }}
           feedHref={chSlug ? (r => `#/work/${chSlug}/watch/${slugify(r.title)}`) : undefined}
           extraOf={r => {
             const why = REEL_WHY[r.title] || null;
-            if (!why && r.plays) return null;
+            if (!why && !showNaNote(r)) return null;
             return (
               <>
                 {why && <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "8px 0 0" }}>{why[0]}</p>}
                 {why && <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "3px 0 0" }}>{why[1]}</p>}
-                {!r.plays && <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "8px 0 0" }}>{NA_NOTE}</p>}
+                {showNaNote(r) && <p style={{ fontFamily: F, fontSize: 12, color: C.gray, lineHeight: 1.5, margin: "8px 0 0" }}>{NA_NOTE}</p>}
               </>
             );
           }} />
@@ -4311,6 +4315,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
       ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
         <Prose text={MAX_CASE_PARAS} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
       )}
+      <CreditsBlock ev={ev} />
     </section>
   );
 }
