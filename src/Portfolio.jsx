@@ -2523,6 +2523,68 @@ const depthFor = (i) => 0.55 + ((i * 37) % 100) / 100; // 0.55 .. 1.55, pseudo-r
 // THE HEADLINE ACT — cursor-driven parallax on the wall (transform-only,
 // requestAnimationFrame-throttled, no layout thrash) + per-card magnet in HeroCard.
 // Touch / no-hover pointers skip the pointer effects entirely.
+// ===== INTRO #2 — Live Flip Wall (draft, Nov 30 2026) =====
+// Plays once per visit over Home: current wall thumbnails flip in a wave,
+// the tilted wall straightens and pushes in, then snaps to the name.
+// Black + gold only. Tap / scroll / key skips. Reduced motion: name fades in.
+function IntroFlipWall() {
+  const [on, setOn] = useState(() => {
+    try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
+  });
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    try { sessionStorage.setItem("intro2Seen", "1"); } catch {}
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const total = reduce ? 1600 : 3600;
+    const skip = () => setOut(true);
+    const t1 = setTimeout(skip, total);
+    const evs = ["pointerdown", "wheel", "keydown", "touchmove"];
+    evs.forEach(e => window.addEventListener(e, skip, { passive: true }));
+    document.documentElement.style.overflow = "hidden";
+    return () => { clearTimeout(t1); evs.forEach(e => window.removeEventListener(e, skip)); document.documentElement.style.overflow = ""; };
+  }, [on]);
+  useEffect(() => {
+    if (!out) return;
+    document.documentElement.style.overflow = "";
+    const t = setTimeout(() => setOn(false), 450);
+    return () => clearTimeout(t);
+  }, [out]);
+  if (!on) return null;
+  const phone = window.matchMedia("(max-width: 900px)").matches;
+  const cols = phone ? 3 : 8, rows = phone ? 4 : 4;
+  const tiles = wallReels.slice(0, cols * rows);
+  return (
+    <div className={"i2" + (out ? " i2-out" : "")} aria-hidden="true">
+      <style>{`
+        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;display:flex;align-items:center;justify-content:center;overflow:hidden;perspective:1400px;transition:opacity .45s ease}
+        .i2-out{opacity:0;pointer-events:none}
+        .i2-grid{display:grid;gap:10px;width:118vw;transform:rotate(-3deg) scale(1);animation:i2wall 2.2s cubic-bezier(.7,0,.2,1) .7s forwards}
+        .i2-card{aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#151515;transform:rotateY(180deg);backface-visibility:hidden;animation:i2flip .55s cubic-bezier(.3,.7,.2,1) forwards}
+        .i2-card img{width:100%;height:100%;object-fit:cover;display:block}
+        .i2-name{position:absolute;font-family:${F};font-weight:800;letter-spacing:-2px;font-size:clamp(44px,9vw,128px);color:#F5C518;opacity:0;transform:scale(1.25);animation:i2name .35s cubic-bezier(.2,.9,.2,1) 2.35s forwards;text-align:center;z-index:2;line-height:.95}
+        .i2-flash{position:absolute;inset:0;background:#0A0A0A;opacity:0;animation:i2black .3s ease 2.2s forwards}
+        @keyframes i2flip{to{transform:rotateY(0)}}
+        @keyframes i2wall{0%{transform:rotate(-3deg) scale(1)}60%{transform:rotate(0) scale(1.08)}100%{transform:rotate(0) scale(3.2)}}
+        @keyframes i2black{to{opacity:1}}
+        @keyframes i2name{to{opacity:1;transform:scale(1)}}
+        @media (prefers-reduced-motion: reduce){
+          .i2-grid,.i2-flash{display:none}
+          .i2-name{transform:none;animation:i2name .6s ease .1s forwards}
+        }
+      `}</style>
+      <div className="i2-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        {tiles.map((r, i) => {
+          const c = i % cols, row = Math.floor(i / cols);
+          return <div key={r.postUrl} className="i2-card" style={{ animationDelay: `${(c + row) * 0.06}s` }}><img src={thumbOf(r)} alt="" /></div>;
+        })}
+      </div>
+      <div className="i2-flash" />
+      <div className="i2-name">Miles<br />Spearman</div>
+    </div>
+  );
+}
+
 function OpeningWall() {
   const wrapRef = useRef(null);
   const collageRef = useRef(null);
@@ -5007,6 +5069,7 @@ export default function Portfolio() {
         {/* ===== Default route: the single-page site, unchanged ===== */}
         {route.kind === "home" && (<>
         {/* ===== OPENING WALL ===== */}
+        <IntroFlipWall />
         <OpeningWall />
 
         {/* ===== ABOUT ===== */}
