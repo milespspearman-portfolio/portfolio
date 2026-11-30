@@ -4255,7 +4255,7 @@ function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tig
 // eyebrow, so the categories survive without a grid. Case text, where one is
 // on file, follows the strip. `swipe` belongs to the page: one strip open at a
 // time is one <video> on the route.
-function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false }) {
+function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror = false }) {
   const headOf = new Map();
   let cur = null;
   ev.reels.forEach((r, n) => { if (ev.heads && ev.heads[n]) cur = ev.heads[n]; headOf.set(r, cur); });
@@ -4277,7 +4277,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false }) {
         <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
       ))}
       <div style={{ marginTop: 8 }}>
-        <SwipeStrip reels={ev.reels} accent={TL_CAT["Event Coverage"].accent} swipe={swipe} onSwipe={onSwipe} centered
+        <SwipeStrip reels={ev.reels} accent={(TL_CAT[BUCKET_OF[ev.event]] || TL_CAT["Event Coverage"]).accent} swipe={swipe} onSwipe={onSwipe} centered
           eyebrowOf={r => headOf.get(r)}
           bylineOf={r => {
             const role = roleOf(r);
@@ -4302,7 +4302,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false }) {
             );
           }} />
       </div>
-      {CASE_TEXTS[ev.event] ? (
+      {mirror ? null : CASE_TEXTS[ev.event] ? (
         <Prose text={CASE_TEXTS[ev.event]} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
       ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
         <Prose text={MAX_CASE_PARAS} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
@@ -4347,14 +4347,12 @@ function BucketPage({ bucket }) {
                 {ev.subgroupIntro && <Prose text={ev.subgroupIntro} size={16} measure="62ch" style={{ margin: "12px 0 0" }} />}
               </div>
             )}
-            {b.name === CH_EC && !ev.mirror ? (
-              <EventStripSection ev={ev} chSlug={b.slug} tight={!!head}
-                swipe={openKey === `strip:${si}`}
-                onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
-            ) : (
-              <ProjectSection ev={ev} si={si} openKey={openKey} mirror={b.mirror || !!ev.mirror} chSlug={b.slug} tight={!!head}
-                onToggle={(k) => setOpenKey(cur => (cur === k ? null : k))} />
-            )}
+            {/* Nov 29 2026, his ask: every chapter's projects swipe left and
+                right (the Event Coverage strip), so a franchise like YAWA no
+                longer stacks down the page. */}
+            <EventStripSection ev={ev} chSlug={b.slug} tight={!!head} mirror={b.mirror || !!ev.mirror}
+              swipe={openKey === `strip:${si}`}
+              onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
           </Fragment>
         );
       })}
