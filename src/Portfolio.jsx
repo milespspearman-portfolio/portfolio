@@ -22,6 +22,51 @@ const F = `'Outfit', sans-serif`;
 // Tyler build (Nov 20 2026): serif caps for page and chapter headings (the mock's face).
 const SERIF = `'Instrument Serif', 'Minion Pro Condensed', 'Minion Pro', Georgia, serif`;
 
+// Nov 30 2026, Miles: "for the email me, lets make it so it copies the email to
+// their clipboard, then for the connect on linkedin, can we just do connect on
+// (linkedin) logo". Every email link copies the address and shows "Copied!" for
+// 1.5 s; if the clipboard is blocked it falls back to the mailto: as before.
+const EMAIL = "milespspearman@gmail.com";
+function CopyEmailLink({ children, copiedChildren = "Copied!", onCopied, ...rest }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const done = () => {
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setCopied(false); onCopied?.(); }, 1500);
+  };
+  // Older path for in-app browsers (Instagram, LinkedIn) that block the clipboard API.
+  const legacyCopy = () => {
+    try {
+      const t = document.createElement("textarea");
+      t.value = EMAIL; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, EMAIL.length);
+      const ok = document.execCommand("copy"); t.remove(); return ok;
+    } catch { return false; }
+  };
+  const onClick = (e) => {
+    e.preventDefault();
+    const fallback = () => { if (legacyCopy()) done(); else window.location.href = `mailto:${EMAIL}`; };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(EMAIL).then(done, fallback);
+    else fallback();
+  };
+  return (
+    <a href={`mailto:${EMAIL}`} onClick={onClick} title={`Copy ${EMAIL}`} {...rest}>
+      {copied ? copiedChildren : children}
+    </a>
+  );
+}
+// LinkedIn "in" mark, sized to the text, drawn in currentColor so it follows each button's ink.
+function LinkedInLogo({ size = "1.05em" }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true" focusable="false"
+      style={{ display: "inline-block", verticalAlign: "-0.15em", marginLeft: "0.35em", pointerEvents: "none" }}>
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    </svg>
+  );
+}
+
 function useInView(t = 0.08) {
   const ref = useRef(null);
   const [v, setV] = useState(false);
@@ -3733,8 +3778,8 @@ function FeedEnd({ door, doors }) {
           ))}
         </ul>
         <div className="fd-cta">
-          <a href="mailto:milespspearman@gmail.com">Email Me</a>
-          <a href="https://www.linkedin.com/in/milesspearman/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn</a>
+          <CopyEmailLink>Email Me</CopyEmailLink>
+          <a href="https://www.linkedin.com/in/milesspearman/" target="_blank" rel="noopener noreferrer" aria-label="Connect on LinkedIn">Connect on<LinkedInLogo /></a>
         </div>
       </div>
     </section>
@@ -4488,18 +4533,28 @@ function Nav({ route }) {
             onMouseLeave={e => e.target.style.opacity = "1"}
           >Connect {connectOpen ? "▴" : "▾"}</button>
           {connectOpen && (
-            <div style={{ position: "absolute", right: 0, top: "calc(100% + 10px)", background: "var(--c-pop)", border: `1px solid ${C.border}`, borderRadius: 12, padding: 6, minWidth: 220, boxShadow: "0 18px 50px rgba(0,0,0,0.6)", zIndex: 1100 }}>
-              {[["Email me", "mailto:milespspearman@gmail.com", "stays right here", false],
-                ["Connect on LinkedIn ↗", "https://www.linkedin.com/in/milesspearman/", "opens LinkedIn in a new tab", true]].map(([label, href, sub, ext]) => (
-                <a key={label} href={href} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  onClick={() => setConnectOpen(false)}
-                  style={{ display: "block", padding: "10px 14px", borderRadius: 8, textDecoration: "none", transition: "background 0.15s" }}
-                  onMouseEnter={e => e.currentTarget.style.background = "rgba(var(--c-ink-rgb),0.08)"}
-                  onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                  <span style={{ display: "block", fontFamily: F, fontSize: 13.5, fontWeight: 600, color: C.white }}>{label}</span>
-                  <span style={{ display: "block", fontFamily: F, fontSize: 11, color: C.gray, marginTop: 2 }}>{sub}</span>
-                </a>
-              ))}
+            /* clicks inside the menu don't reach the window close-listener, so "Copied!" can show */
+            <div onClick={e => e.stopPropagation()} style={{ position: "absolute", right: 0, top: "calc(100% + 10px)", background: "var(--c-pop)", border: `1px solid ${C.border}`, borderRadius: 12, padding: 6, minWidth: 220, boxShadow: "0 18px 50px rgba(0,0,0,0.6)", zIndex: 1100 }}>
+              {(() => {
+                const itemStyle = { display: "block", padding: "10px 14px", borderRadius: 8, textDecoration: "none", transition: "background 0.15s" };
+                const hoverOn = e => e.currentTarget.style.background = "rgba(var(--c-ink-rgb),0.08)";
+                const hoverOff = e => e.currentTarget.style.background = "transparent";
+                const labelStyle = { display: "block", fontFamily: F, fontSize: 13.5, fontWeight: 600, color: C.white };
+                const subStyle = { display: "block", fontFamily: F, fontSize: 11, color: C.gray, marginTop: 2 };
+                return (<>
+                  {/* Email: copies, shows "Copied!", then the menu closes. */}
+                  <CopyEmailLink onCopied={() => setConnectOpen(false)} style={itemStyle}
+                    copiedChildren={<><span style={labelStyle}>Copied!</span><span style={subStyle}>stays right here</span></>} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <span style={labelStyle}>Email me</span>
+                    <span style={subStyle}>stays right here</span>
+                  </CopyEmailLink>
+                  <a href="https://www.linkedin.com/in/milesspearman/" target="_blank" rel="noopener noreferrer" aria-label="Connect on LinkedIn"
+                    onClick={() => setConnectOpen(false)} style={itemStyle} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <span style={labelStyle}>Connect on<LinkedInLogo /></span>
+                    <span style={subStyle}>opens LinkedIn in a new tab</span>
+                  </a>
+                </>);
+              })()}
             </div>
           )}
         </div>
@@ -4888,9 +4943,9 @@ export default function Portfolio() {
                   onMouseEnter={ev => ev.target.style.borderBottomColor = C.mint}
                   onMouseLeave={ev => ev.target.style.borderBottomColor = alpha(C.mint, 33)}
                 >professional trumpet player</a> in San Francisco.</p>
-                <p style={{ margin: 0 }}>Reach me anytime at <a href="mailto:milespspearman@gmail.com"
+                <p style={{ margin: 0 }}>Reach me anytime at <CopyEmailLink
                   style={{ color: C.mint, textDecoration: "none", borderBottom: `1px solid ${alpha(C.mint, 33)}` }}
-                >milespspearman@gmail.com</a>.</p>
+                >milespspearman@gmail.com</CopyEmailLink>.</p>
               </div>
               {/* Recognition (Oct 11 2026, his go): his line from the Sep 26 Tyler cut,
                   verbatim, 3:46 AM that night: "we can just say 'Global Marketing
@@ -4982,16 +5037,16 @@ export default function Portfolio() {
           </FadeIn>
           <FadeIn delay={0.2}>
             <div className="cta-row" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
-            <a href="mailto:milespspearman@gmail.com"
+            <CopyEmailLink
               style={{ fontFamily: F, fontSize: 16, fontWeight: 700, color: C.bg, background: C.mint, padding: "16px 48px", borderRadius: 100, textDecoration: "none", display: "inline-block", transition: "transform 0.2s, box-shadow 0.2s", boxShadow: `0 0 50px ${C.mint}30` }}
-              onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; }}
-              onMouseLeave={e => { e.target.style.transform = "translateY(0)"; }}
-            >Email Me</a>
-            <a href="https://www.linkedin.com/in/milesspearman/" target="_blank" rel="noopener noreferrer"
+              onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; }}
+              onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; }}
+            >Email Me</CopyEmailLink>
+            <a href="https://www.linkedin.com/in/milesspearman/" target="_blank" rel="noopener noreferrer" aria-label="Connect on LinkedIn"
               style={{ fontFamily: F, fontSize: 16, fontWeight: 700, color: C.white, background: "transparent", border: `1px solid ${C.border}`, padding: "15px 48px", borderRadius: 100, textDecoration: "none", display: "inline-block", transition: "transform 0.2s, box-shadow 0.2s, background 0.2s, color 0.2s" }}
-              onMouseEnter={e => { e.target.style.transform = "translateY(-2px)"; e.target.style.background = "#0A66C2"; e.target.style.color = "#fff"; e.target.style.boxShadow = "0 0 70px rgba(10,102,194,0.5)"; }}
-              onMouseLeave={e => { e.target.style.transform = "translateY(0)"; e.target.style.background = "transparent"; e.target.style.color = C.white; e.target.style.boxShadow = "none"; }}
-            >Connect on LinkedIn</a>
+              onMouseEnter={e => { const t = e.currentTarget; t.style.transform = "translateY(-2px)"; t.style.background = "#0A66C2"; t.style.color = "#fff"; t.style.boxShadow = "0 0 70px rgba(10,102,194,0.5)"; }}
+              onMouseLeave={e => { const t = e.currentTarget; t.style.transform = "translateY(0)"; t.style.background = "transparent"; t.style.color = C.white; t.style.boxShadow = "none"; }}
+            >Connect on<LinkedInLogo /></a>
             </div>
           </FadeIn>
           <FadeIn delay={0.3}>
@@ -5016,9 +5071,11 @@ export default function Portfolio() {
         <footer className="m-foot" style={{ padding: "32px clamp(24px, 5vw, 80px)", borderTop: `1px solid ${C.border}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
           {/* Nov 27 2026, his words: "add work about contact". */}
           <span className="foot-links" style={{ display: "flex", gap: 8 }}>
-            {[["Work", "#/work"], ["About", "#about"], ["Contact", "mailto:milespspearman@gmail.com"]].map(([label, href]) => (
-              <a key={label} href={href} style={{ fontFamily: F, fontSize: 13, fontWeight: 500, color: C.gray, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px" }}>{label}</a>
-            ))}
+            {[["Work", "#/work"], ["About", "#about"], ["Contact", null]].map(([label, href]) => {
+              const st = { fontFamily: F, fontSize: 13, fontWeight: 500, color: C.gray, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px" };
+              return href ? <a key={label} href={href} style={st}>{label}</a>
+                : <CopyEmailLink key={label} style={st}>{label}</CopyEmailLink>;
+            })}
           </span>
           <span style={{ fontFamily: F, fontSize: 12, color: C.gray }}>© 2026 Miles Spearman</span>
         </footer>
