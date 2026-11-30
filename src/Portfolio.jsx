@@ -3740,13 +3740,28 @@ function FeedEnd({ door, doors }) {
   );
 }
 
+// Nov 30 2026: one line under each chapter card, Miles's own drafts verbatim
+// ("this is a terrible draft" — his to edit). Set List style: card, then words.
+const CHAPTER_BLURBS = {
+  [CH_EC]: "I have been hosting videos since 2021. My most prominent work is with Adobe's Social Creative Studio where I am a on the ground correstpondent for our newest features. So you will see some interviews, a few hot takes, and maybe flamings of fonts.",
+  [CH_CAMPAIGNS]: "There's a lot of videos that you might see on Adobe's channels that don't necessarily have me in them. This franchise section are videos that I have worked on and either created the formula or continued a successful format for different videos.",
+  "Edits": "These are videos that I have edited, sometimes I am in them, sometimes I am just handed footage and turn it into a story.",
+  "In-House Productions": "These are shoots that turn our office space into a production house. Some videos need to be a one and done, and this was that.",
+  "Brand Collabs": "As a part time content creator, I have worked with several different brands like Upworthy, Taco Bell, The College Tour, and others here are some that I have done.",
+  "Off the Clock": "If you are looking for me to play at one of your venues, or learn some jazz history, well here is my work!",
+};
 function RoleCardGrid() {
   const gridRef = useRef(null);
   usePlayWhenVisible(gridRef);          // offscreen cards stop decoding
   const onScreen = useOnScreen(gridRef); // ...and stop cycling
   return (
     <div className="work-grid" ref={gridRef}>
-      {shelfStats().map((b, i) => <BucketCard key={b.slug} b={b} i={i} onScreen={onScreen} />)}
+      {shelfStats().map((b, i) => (
+        <div key={b.slug} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <BucketCard b={b} i={i} onScreen={onScreen} />
+          {CHAPTER_BLURBS[b.name] && <p style={{ fontFamily: F, fontSize: 13.5, color: C.gray, lineHeight: 1.55, margin: 0 }}>{CHAPTER_BLURBS[b.name]}</p>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -4058,7 +4073,6 @@ function WorkGridPage() {
         </FadeIn>
         {/* Nov 29 2026: Miles's five picks with write-ups (the Set List) moved from
             the bottom of #/work to the top (fix list #3, recruiter call). */}
-        <SetList embedded />
         <FadeIn delay={0.08}>
           <h2 className="serif-h chap-h" style={{ margin: "0 0 32px" }}>Featured Work</h2>
           <RoleCardGrid />
@@ -4826,7 +4840,7 @@ export default function Portfolio() {
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
-        {route.kind === "work" && <WorkGridPage />}
+        {route.kind === "work" && (<><WorkGridPage /><SetList /></>)}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
         {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
