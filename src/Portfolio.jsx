@@ -2523,64 +2523,107 @@ const depthFor = (i) => 0.55 + ((i * 37) % 100) / 100; // 0.55 .. 1.55, pseudo-r
 // THE HEADLINE ACT — cursor-driven parallax on the wall (transform-only,
 // requestAnimationFrame-throttled, no layout thrash) + per-card magnet in HeroCard.
 // Touch / no-hover pointers skip the pointer effects entirely.
-// ===== INTRO #2 — Live Flip Wall (draft, Nov 30 2026) =====
-// Plays once per visit over Home: current wall thumbnails flip in a wave,
-// the tilted wall straightens and pushes in, then snaps to the name.
-// Black + gold only. Tap / scroll / key skips. Reduced motion: name fades in.
+// ===== INTRO #2 — Live Flip Wall (draft 2, Nov 30 2026) =====
+// Built to the recipe in 2026-11-30_MARVEL-STYLE-INTRO-IDEAS.md ("Why draft 1
+// missed"): panels SLIDE UP over each other (no hard cuts), the camera eases
+// from a 30° tilt to level while pulling back, a black block wipes across and
+// the panels keep flipping INSIDE the letters of his name, then the letters
+// turn gold on the hit. Black + gold only, name only.
+// Once per visit (add ?intro to the address to replay). Tap / scroll / key skips.
+// Reduced motion: the gold name fades in, nothing else moves.
+const INTRO2_FORCE = typeof window !== "undefined" && /[?&]intro\b/.test(window.location.search);
+const INTRO2_WILL_PLAY = (() => {
+  if (typeof window === "undefined") return false;
+  if (INTRO2_FORCE) return true;
+  try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
+})();
 function IntroFlipWall() {
-  const [on, setOn] = useState(() => {
-    try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
-  });
+  const [on, setOn] = useState(INTRO2_WILL_PLAY);
+  const [go, setGo] = useState(false);   // starts the clock once thumbnails are in
   const [out, setOut] = useState(false);
+  const loaded = useRef(0);
+  const cols = _isPhone ? 5 : 10, rows = _isPhone ? 7 : 5, layers = 3;
+  const n = cols * rows;
+  // Same thumbnails the Home wall already loads, so the intro adds ~no weight.
+  const pool = _allFlat.slice(0, _isPhone ? 20 : 32).filter(r => thumbOf(r));
   useEffect(() => {
     if (!on) return;
     try { sessionStorage.setItem("intro2Seen", "1"); } catch {}
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const total = reduce ? 1600 : 3600;
+    const t = setTimeout(() => setGo(true), 900); // never wait long on slow thumbnails
     const skip = () => setOut(true);
-    const t1 = setTimeout(skip, total);
     const evs = ["pointerdown", "wheel", "keydown", "touchmove"];
     evs.forEach(e => window.addEventListener(e, skip, { passive: true }));
     document.documentElement.style.overflow = "hidden";
-    return () => { clearTimeout(t1); evs.forEach(e => window.removeEventListener(e, skip)); document.documentElement.style.overflow = ""; };
+    return () => { clearTimeout(t); evs.forEach(e => window.removeEventListener(e, skip)); document.documentElement.style.overflow = ""; };
   }, [on]);
   useEffect(() => {
     if (!out) return;
     document.documentElement.style.overflow = "";
-    const t = setTimeout(() => setOn(false), 450);
+    window.dispatchEvent(new Event("intro2:done")); // Home's headline starts as the intro lifts
+    const t = setTimeout(() => setOn(false), 480);
     return () => clearTimeout(t);
   }, [out]);
-  if (!on) return null;
-  const phone = window.matchMedia("(max-width: 900px)").matches;
-  const cols = phone ? 3 : 8, rows = phone ? 4 : 4;
-  const tiles = wallReels.slice(0, cols * rows);
+  if (!on || !pool.length) return null;
+  const onImg = () => { loaded.current += 1; if (loaded.current >= Math.ceil(n * 0.7)) setGo(true); };
+  const name = <div className="i2-t">Miles<br />Spearman</div>;
   return (
-    <div className={"i2" + (out ? " i2-out" : "")} aria-hidden="true">
+    <div className={"i2" + (go ? " i2-go" : "") + (out ? " i2-out" : "")} aria-hidden="true"
+      onAnimationEnd={e => { if (e.animationName === "i2end") setOut(true); }}>
       <style>{`
-        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;display:flex;align-items:center;justify-content:center;overflow:hidden;perspective:1400px;transition:opacity .45s ease}
+        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;overflow:hidden;isolation:isolate;transition:opacity .45s ease}
         .i2-out{opacity:0;pointer-events:none}
-        .i2-grid{display:grid;gap:10px;width:118vw;transform:rotate(-3deg) scale(1);animation:i2wall 2.2s cubic-bezier(.7,0,.2,1) .7s forwards}
-        .i2-card{aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#151515;transform:rotateY(180deg);backface-visibility:hidden;animation:i2flip .55s cubic-bezier(.3,.7,.2,1) forwards}
-        .i2-card img{width:100%;height:100%;object-fit:cover;display:block}
-        .i2-name{position:absolute;font-family:${F};font-weight:800;letter-spacing:-2px;font-size:clamp(44px,9vw,128px);color:#F5C518;opacity:0;transform:scale(1.25);animation:i2name .35s cubic-bezier(.2,.9,.2,1) 2.35s forwards;text-align:center;z-index:2;line-height:.95}
-        .i2-flash{position:absolute;inset:0;background:#0A0A0A;opacity:0;animation:i2black .3s ease 2.2s forwards}
-        @keyframes i2flip{to{transform:rotateY(0)}}
-        @keyframes i2wall{0%{transform:rotate(-3deg) scale(1)}60%{transform:rotate(0) scale(1.08)}100%{transform:rotate(0) scale(3.2)}}
-        @keyframes i2black{to{opacity:1}}
-        @keyframes i2name{to{opacity:1;transform:scale(1)}}
+        .i2-go{animation:i2end 2.95s linear forwards}
+        @keyframes i2end{from{outline-offset:0}to{outline-offset:.01px}}
+        /* the wall, seen through one eased camera move */
+        .i2-cam{position:absolute;inset:-25%;display:grid;gap:8px;align-content:center;opacity:0;transform:rotate(-30deg) scale(2.6);will-change:transform}
+        .i2-go .i2-cam{animation:i2cam 2.95s linear forwards,i2in .25s ease forwards}
+        @keyframes i2in{to{opacity:1}}
+        @keyframes i2cam{
+          0%{transform:rotate(-30deg) scale(2.6);animation-timing-function:cubic-bezier(.65,0,.2,1)}
+          46%{transform:rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.3,0,.4,1)}
+          100%{transform:rotate(0deg) scale(1.09)}
+        }
+        /* each panel is a small stack: the next picture slides up over the last */
+        .i2-tile{position:relative;aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#151515}
+        .i2-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+        .i2-tile img.s{transform:translateY(102%) scaleY(1.35);transform-origin:50% 0}
+        .i2-go .i2-tile img.s{animation:i2up .2s cubic-bezier(.2,.8,.2,1) calc(var(--w) + var(--j) * .5s) forwards}
+        @keyframes i2up{to{transform:none}}
+        /* black block wipes across; white letters on "multiply" stay as windows onto the wall */
+        .i2-matte,.i2-gold{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+        .i2-matte{background:#0A0A0A;color:#fff;mix-blend-mode:multiply;
+          -webkit-mask-image:linear-gradient(90deg,#000 0,#000 46%,transparent 54%);mask-image:linear-gradient(90deg,#000 0,#000 46%,transparent 54%);
+          -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-position:100% 0;mask-position:100% 0}
+        .i2-go .i2-matte{animation:i2wipeIn .8s cubic-bezier(.6,0,.3,1) .85s forwards}
+        @keyframes i2wipeIn{to{-webkit-mask-position:0 0;mask-position:0 0}}
+        .i2-t{font-family:${F};font-weight:800;text-transform:uppercase;text-align:center;line-height:.86;letter-spacing:-.02em;font-size:min(15vw,40vh);white-space:nowrap}
+        /* the hit: letters turn gold */
+        .i2-gold{color:#F5C518;opacity:0;transform:scale(1.05)}
+        .i2-go .i2-gold{animation:i2hit .24s cubic-bezier(.2,.9,.2,1) 2.3s forwards}
+        @keyframes i2hit{to{opacity:1;transform:none}}
         @media (prefers-reduced-motion: reduce){
-          .i2-grid,.i2-flash{display:none}
-          .i2-name{transform:none;animation:i2name .6s ease .1s forwards}
+          .i2-cam,.i2-matte{display:none}
+          .i2-go{animation-duration:1.5s}
+          .i2-go .i2-gold{animation:i2hit .6s ease .1s forwards}
+          .i2-gold{transform:none}
         }
       `}</style>
-      <div className="i2-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {tiles.map((r, i) => {
+      <div className="i2-cam" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        {Array.from({ length: n }, (_, i) => {
           const c = i % cols, row = Math.floor(i / cols);
-          return <div key={r.postUrl} className="i2-card" style={{ animationDelay: `${(c + row) * 0.06}s` }}><img src={thumbOf(r)} alt="" /></div>;
+          return (
+            <div key={i} className="i2-tile" style={{ "--w": `${((c + row) * 0.035).toFixed(3)}s` }}>
+              {Array.from({ length: layers + 1 }, (_, j) => (
+                <img key={j} className={j ? "s" : undefined} style={j ? { "--j": j } : undefined} alt="" decoding="async"
+                  onLoad={j ? undefined : onImg} onError={j ? undefined : onImg}
+                  src={thumbOf(pool[(i * 7 + j * 11) % pool.length])} />
+              ))}
+            </div>
+          );
         })}
       </div>
-      <div className="i2-flash" />
-      <div className="i2-name">Miles<br />Spearman</div>
+      <div className="i2-matte">{name}</div>
+      <div className="i2-gold">{name}</div>
     </div>
   );
 }
@@ -2590,6 +2633,15 @@ function OpeningWall() {
   const collageRef = useRef(null);
   const cardRefs = useRef([]);
   const wordsRef = useRef(null);
+  // Headline entrance waits for the intro to lift (or plays straight away when there's no intro).
+  const [wordsGo, setWordsGo] = useState(!INTRO2_WILL_PLAY);
+  useEffect(() => {
+    if (wordsGo) return;
+    const start = () => setWordsGo(true);
+    window.addEventListener("intro2:done", start);
+    const t = setTimeout(start, 6000);
+    return () => { window.removeEventListener("intro2:done", start); clearTimeout(t); };
+  }, [wordsGo]);
   const veilRef = useRef(null);
   // Play the wall only while it's on screen — muted videos otherwise burn CPU.
   usePlayWhenVisible(wrapRef);
@@ -2671,7 +2723,7 @@ function OpeningWall() {
   return (
     <section ref={wrapRef} style={{ position: "relative", minHeight: "100svh", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
       {/* video collage backdrop */}
-      <div ref={collageRef} style={{ position: "absolute", inset: "-6% -5%", display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", justifyContent: "center", alignContent: "center", transform: "rotate(-3deg)" }}>
+      <div ref={collageRef} style={{ position: "absolute", inset: "-6% -5%", display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", justifyContent: "center", alignContent: "center", transform: "rotate(-3deg)", animation: _reduceMotion ? "none" : "i2drift 18s ease-in-out infinite alternate" }}>
         {wallReels.map((reel, i) => {
           const live = i < LIVE_WALL;
           // Parallax refs only on live cards (cheap set); poster cards stay static.
@@ -2690,11 +2742,41 @@ function OpeningWall() {
             it something that it like a sticky note or something more creatively
             chill". Same words, on a sticky note. */}
         <span className="tc-sticky" data-eyebrow="" style={{ display: "inline-block", position: "relative", fontFamily: "'Caveat', cursive", fontSize: 22, fontWeight: 600, lineHeight: 1.15, color: "#3A3323", background: "#FFE97A", padding: "12px 18px 14px", borderRadius: 2, transform: "rotate(-2.5deg)", boxShadow: "0 8px 20px rgba(0,0,0,0.45)", marginBottom: 18 }}>Social Producer @Adobe | San Francisco</span>
-        <h1 style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
-          Creative<span style={{ color: C.mint }}>.</span><br />
-          Producer<span style={{ color: C.mint }}>.</span><br />
-          <span style={{ color: C.goldInk }}>Musician.</span>
+        <h1 className={"i2h" + (wordsGo ? " i2h-go" : "")} style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
+          {/* Creative. — letters fly in from scattered spots and tilt, like cut-out pieces landing */}
+          <span className="i2w i2-creative" aria-label="Creative.">{"Creative".split("").map((ch, k) => (
+            <span key={k} aria-hidden="true" style={{ "--k": k, "--x": `${((k * 53) % 7 - 3) * 40}px`, "--y": `${((k * 31) % 5 - 2) * 50}px`, "--r": `${((k * 17) % 9 - 4) * 12}deg` }}>{ch}</span>
+          ))}<span aria-hidden="true" className="i2dot" style={{ color: C.mint, "--k": 8 }}>.</span></span><br />
+          {/* Producer. — a clip on a timeline: wipes in left to right behind a playhead, then snaps */}
+          <span className="i2w i2-producer"><span className="i2clip">Producer<span style={{ color: C.mint }}>.</span></span><span className="i2head" aria-hidden="true" /></span><br />
+          {/* Musician. — letters drop on the beat, like keys being struck, then settle */}
+          <span className="i2w i2-musician" aria-label="Musician." style={{ color: C.goldInk }}>{"Musician.".split("").map((ch, k) => (
+            <span key={k} aria-hidden="true" style={{ "--k": k }}>{ch}</span>
+          ))}</span>
         </h1>
+        <style>{`
+          .i2h{--d0:.2s}
+          .i2h .i2w{display:inline-block;white-space:nowrap}
+          .i2-creative>span{display:inline-block;opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.6)}
+          .i2h-go .i2-creative>span{animation:i2land .7s cubic-bezier(.2,1.4,.4,1) calc(var(--d0) + var(--k) * .045s) forwards}
+          @keyframes i2land{to{opacity:1;transform:none}}
+          .i2-producer{position:relative}
+          .i2clip{display:inline-block;clip-path:inset(-10% 100% -10% 0)}
+          .i2h-go .i2clip{animation:i2wipe .55s cubic-bezier(.7,0,.2,1) calc(var(--d0) + .55s) forwards}
+          @keyframes i2wipe{to{clip-path:inset(-10% -2% -10% 0)}}
+          .i2head{position:absolute;top:-4%;bottom:-4%;left:0;width:3px;background:${C.goldInk};box-shadow:0 0 14px ${C.goldInk};opacity:0}
+          .i2h-go .i2head{animation:i2play .55s cubic-bezier(.7,0,.2,1) calc(var(--d0) + .55s) forwards}
+          @keyframes i2play{0%{left:0;opacity:1}90%{left:100%;opacity:1}100%{left:100%;opacity:0}}
+          .i2-musician>span{display:inline-block;opacity:0;transform:translateY(-70%)}
+          .i2h-go .i2-musician>span{animation:i2beat .5s cubic-bezier(.3,1.6,.5,1) calc(var(--d0) + 1.15s + var(--k) * .09s) forwards,i2bob 2.4s ease-in-out calc(var(--d0) + 2.6s + var(--k) * .14s) infinite}
+          @keyframes i2beat{0%{opacity:0;transform:translateY(-70%)}60%{opacity:1;transform:translateY(8%) scaleY(.88)}100%{opacity:1;transform:none}}
+          @keyframes i2bob{0%,100%{transform:none}50%{transform:translateY(-5%)}}
+          @keyframes i2drift{0%{transform:rotate(-3deg) translate3d(0,0,0)}100%{transform:rotate(-3deg) translate3d(-2.5%,-1.5%,0)}}
+          @media (prefers-reduced-motion: reduce){
+            .i2-creative>span,.i2-musician>span,.i2clip{animation:none!important;opacity:1;transform:none;clip-path:none}
+            .i2head{display:none}
+          }
+        `}</style>
         <span style={{ display: "inline-flex", marginTop: 34, animation: "cuebounce 1.8s ease-in-out infinite", fontFamily: F, fontSize: 13, fontWeight: 600, color: C.gray, border: `1px solid ${C.border}`, borderRadius: 100, padding: "9px 18px", background: "rgba(var(--c-bg-rgb),0.6)" }}>↓ scroll</span>
       </div>
     </section>
