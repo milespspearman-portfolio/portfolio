@@ -4335,7 +4335,17 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
   const secRef = useRef(null);
   useEffect(() => {
     if (!focused || !secRef.current) return;
-    const go = () => secRef.current && window.scrollTo({ top: secRef.current.getBoundingClientRect().top + window.scrollY - 84, behavior: "instant" });
+    // Nov 30 2026, Miles's screenshot ("it should be this"): the year label,
+    // title, carousel and the Expand / Instagram / feed buttons all in view.
+    // On a short screen the buttons stay in view and the top crops first.
+    const go = () => {
+      const sec = secRef.current; if (!sec) return;
+      const y0 = window.scrollY, top = sec.getBoundingClientRect().top + y0 - 84 - 44;
+      const btn = [...sec.querySelectorAll("button, a")].find(x => /^Expand$/.test(x.textContent.trim()));
+      const end = btn ? btn.getBoundingClientRect().bottom + y0 + 20 : top;
+      const y = end - top > window.innerHeight - 84 ? Math.max(top, end - window.innerHeight) : top;
+      window.scrollTo({ top: y, behavior: "instant" });
+    };
     go(); const t = setTimeout(go, 350); return () => clearTimeout(t);
   }, [focused]);
   const headOf = new Map();
