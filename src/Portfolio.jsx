@@ -1515,11 +1515,15 @@ const shelfBySlug = (slug) => (shelfStats().find(g => g.slug === slug) || {}).na
 const groupCount = (g) => `${g.reelCount} ${g.reelCount === 1 ? "video" : "videos"}${g.totalPlays > 0 ? ` · ${fmtPlays(g.totalPlays)} plays` : ""}`;
 
 // ===== CAREER TIMELINE data (professional work only; jazz/Off the Clock fenced out) =====
+// Nov 29 2026 (Miles: "lets totally fix the timeline i think its out of date"):
+// the timeline files every project under its Work chapter (CHAPTER_OF / ROW_CHAPTER),
+// so Work and Timeline share one category system. The old Aug 7 buckets
+// (BUCKET_OF) still fence out Off the Clock and feed the Feed doors.
 const TL_CAT = {
-  "Event Coverage": { accent: C.gold, chip: typeLabel("Event Coverage") },
-  "In-House Production": { accent: "#4EA8DE", chip: typeLabel("In-House Production") },
-  // New Aug 7 bucket — the chip is the bucket name itself, no new claim.
-  "Brand Partnerships": { accent: "#FF6A38", chip: typeLabel("Brand Partnerships") },
+  [CH_EC]: { accent: C.gold, chip: CH_EC },
+  "In-House Productions": { accent: "#4EA8DE", chip: "In-House Productions" },
+  [CH_CAMPAIGNS]: { accent: "#2EC4B6", chip: CH_CAMPAIGNS },
+  "Brand Collabs": { accent: "#FF6A38", chip: "Brand Collabs" },
 };
 const proEvents = eventStats.filter(ev => BUCKET_OF[ev.event] !== "Off the Clock");
 // Year bucket = the event's MODAL year (the year most of its reels landed in), tie-break to the
@@ -1532,19 +1536,34 @@ const yearOf = (ev) => {
 // projects (In-House Production, Brand Partnerships) split into one node PER
 // year, each carrying that year's reels, so an ongoing series lands each reel
 // where it actually happened. Playlists stay whole — only the spine splits.
-const _spineNode = (ev, reels, uid) => {
+const _spineNode = (ev, reels, uid, chapter, title) => {
   const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
-  return { ...ev, idx: uid, reels, cover: thumbOf(top), coverLandscape: !!top.landscape, totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), window: fmtWindow({ reels }) };
+  const moved = title !== ev.event;
+  return { ...ev, ...(moved ? { role: "" } : {}), idx: uid, reels, chapter, title, cover: thumbOf(top), coverLandscape: !!top.landscape, totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), window: fmtWindow({ reels }) };
 };
 const timelineNodes = [];
 proEvents.forEach(ev => {
-  if (BUCKET_OF[ev.event] !== "Event Coverage") {
-    const byYear = {};
-    ev.reels.forEach(r => { const y = new Date(reelDate(r)).getFullYear() || 0; (byYear[y] = byYear[y] || []).push(r); });
-    Object.keys(byYear).forEach(y => timelineNodes.push(_spineNode(ev, byYear[y], `${ev.idx}:${y}`)));
-  } else {
-    timelineNodes.push(_spineNode(ev, ev.reels, `e${ev.idx}`));
-  }
+  // Rows Work moved out of their playlist (ROW_CHAPTER: Coolest Job, Semaphore)
+  // get their own node under the same section name and chapter Work gives them.
+  const parts = new Map();
+  ev.reels.forEach(r => {
+    const mv = ROW_CHAPTER[r.title];
+    const title = mv && mv.section !== ev.event ? mv.section : ev.event;
+    const chapter = mv ? mv.chapter : CHAPTER_OF[ev.event];
+    const k = `${chapter}|${title}`;
+    if (!parts.has(k)) parts.set(k, { chapter, title, reels: [] });
+    parts.get(k).reels.push(r);
+  });
+  [...parts.values()].forEach(({ chapter, title, reels }, n) => {
+    const uid = n ? `${ev.idx}.${n}` : `${ev.idx}`;
+    if (chapter !== CH_EC) {
+      const byYear = {};
+      reels.forEach(r => { const y = new Date(reelDate(r)).getFullYear() || 0; (byYear[y] = byYear[y] || []).push(r); });
+      Object.keys(byYear).forEach(y => timelineNodes.push(_spineNode(ev, byYear[y], `${uid}:${y}`, chapter, title)));
+    } else {
+      timelineNodes.push(_spineNode(ev, reels, `e${uid}`, chapter, title));
+    }
+  });
 });
 // Modal-year desc, then most-recently-active within the year — buckets and order agree.
 timelineNodes.sort((a, b) => (yearOf(b) - yearOf(a)) || (Math.max(...b.reels.map(reelDate)) - Math.max(...a.reels.map(reelDate))));
@@ -2984,7 +3003,7 @@ function CareerTimeline() {
 
         {timelineNodes.map((ev) => {
           const yr = yearOf(ev);
-          const cat = TL_CAT[BUCKET_OF[ev.event]] || { accent: C.mint, chip: "" };
+          const cat = TL_CAT[ev.chapter] || { accent: C.mint, chip: "" };
           const open = openIdx === ev.idx;
           // A year header renders only where the FILTERED list says it should:
           // on the first surviving node of a year that still has one. A year
@@ -3052,9 +3071,9 @@ function CareerTimeline() {
                   </span>
                   <span style={{ minWidth: 0 }}>
                     <span className="tl-cat" style={{ display: "block", fontFamily: F, fontSize: 10, fontWeight: 700, color: inkHue(cat.accent), letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>{cat.chip}</span>
-                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{ev.event}</span>
+                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{ev.title}</span>
                     {ev.role && <span style={{ display: "block", fontFamily: F, fontSize: 12.5, color: "rgba(var(--c-ink-rgb),0.72)", marginTop: 4, lineHeight: 1.4 }}>{ev.role}</span>}
-                    {EVENT_BRANDS[ev.event] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.event]}</span>}
+                    {EVENT_BRANDS[ev.title] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.title]}</span>}
                     <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 6 }}>{reels.length} {reels.length === 1 ? "video" : "videos"}</span>
                     {ev.totalPlays > 0 && <span style={{ display: "inline-block", fontFamily: F, fontSize: 22, fontWeight: 800, color: C.red, fontVariantNumeric: "tabular-nums", marginTop: 6 }}>{fmtPlays(ev.totalPlays)} plays</span>}
                   </span>
@@ -4036,10 +4055,9 @@ function WorkGridPage() {
           <h1 className="serif-h" style={{ fontSize: "clamp(56px, 8vw, 104px)", margin: "0 0 12px 0" }}>Work</h1>
           <p style={{ fontFamily: F, fontSize: 16, color: C.gray, margin: "0 0 48px 0", maxWidth: 560 }}>{TOTAL_REELS} videos · {fmtPlays(TOTAL_PLAYS)} plays.</p>
         </FadeIn>
-        <FadeIn delay={0.08}>
-          <h2 className="serif-h chap-h" style={{ margin: "0 0 32px" }}>Featured Work</h2>
-          <RoleCardGrid />
-        </FadeIn>
+        {/* Nov 29 2026: the "Featured Work" chapter-card grid (RoleCardGrid) came out,
+            Miles: "i think the featured work is redundant we can delete rhe card dgrid".
+            The chapter rows below already link every chapter. */}
         {chapters.map(ch => (ch.tiles.length > 0 || ch.more > 0) && (
           <section className="chap" key={ch.slug}>
             <div className="chap-head">
@@ -4287,7 +4305,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
         <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
       ))}
       <div style={{ marginTop: 8 }}>
-        <SwipeStrip reels={ev.reels} accent={(TL_CAT[BUCKET_OF[ev.event]] || TL_CAT["Event Coverage"]).accent} swipe={swipe} onSwipe={onSwipe} centered
+        <SwipeStrip reels={ev.reels} accent={(TL_CAT[CHAPTER_OF[ev.homeEvent || ev.event]] || TL_CAT[CH_EC]).accent} swipe={swipe} onSwipe={onSwipe} centered
           eyebrowOf={r => headOf.get(r)}
           bylineOf={r => {
             const role = roleOf(r);
