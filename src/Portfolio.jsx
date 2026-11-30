@@ -4845,7 +4845,7 @@ export default function Portfolio() {
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
-        {route.kind === "work" && (<><WorkGridPage /><SetList /></>)}
+        {route.kind === "work" && <WorkGridPage />}{/* Set List removed Nov 30 2026 (Miles: "i think we should take out the setlist") */}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
         {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
