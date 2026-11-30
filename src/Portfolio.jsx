@@ -1191,7 +1191,7 @@ const SHELF_HOSTING = "Hosting"; // same label as the Feed door he approved Oct 
 // "Event Coverage" sub-group keep their words.
 const CH_EC = "Event Coverage / Hosting";
 const CH_CAMPAIGNS = "Campaigns / Franchises";
-const SHELF_EDITS = "Edits"; // mirror chapter like Hosting, built by editedSections()
+const SHELF_EDITS = "Edits"; // role chapter since Nov 29 2026 (ROLE_CHAPTERS, By role view)
 // ===== Tyler build (Nov 20 2026): #/work chapters = campaigns =====
 // Every playlist names its chapter here, one line each. scripts/check-kind-map.mjs
 // checks this map against portfolio the same way it checks BUCKET_OF, so a new
@@ -1227,7 +1227,7 @@ const CHAPTER_OF = {
   "Miles on YouTube": "Off the Clock",
 };
 // The chapter names, in no order (the page sorts them by plays). Edits is the
-// mirror chapter, built from editedSections(); the last two always sit at the end.
+// a role chapter since Nov 29 2026 (ROLE_CHAPTERS); the last two always sit at the end.
 // Hosting merged into Event Coverage / Hosting (Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events"):
 // the hosted events already sit there by year and his other two hosting groups
 // (hostedSections) follow them; #/work/hosting redirects.
@@ -1237,7 +1237,8 @@ const CHAPTER_OF = {
 // Campaigns. Old chapter slugs redirect (OLD_CHAPTER_SLUGS, near the router).
 // Renamed Nov 27 2026: Event Coverage / Hosting (CH_EC), Campaigns / Franchises
 // (CH_CAMPAIGNS); Edits added.
-const CHAPTER_NAMES = [CH_EC, "In-House Productions", CH_CAMPAIGNS, SHELF_EDITS, "Brand Collabs", "Off the Clock"];
+// Nov 29 2026 (C-58): Edits left this list for the By role view (ROLE_CHAPTERS).
+const CHAPTER_NAMES = [CH_EC, "In-House Productions", CH_CAMPAIGNS, "Brand Collabs", "Off the Clock"];
 const CHAPTER_TAIL = ["Brand Collabs", "Off the Clock"];
 // Row-level moves (the playlist rows themselves stay where they are in portfolio).
 // section = the event header the row sits under inside its new chapter. A section
@@ -1355,19 +1356,32 @@ const hostedSections = () => {
     return list.map(p => ({ ...p, subgroupIntro: intro }));
   }));
 };
-// Edits (Nov 27 2026, Miles: Create a new one, "Edits"): the second mirror
-// chapter. Every video the Edited role lights (his E / EE codes or a cut
-// credit: the same test as the Edited tab and the Feed's Edited door), under
-// the section it sits in on its own chapter, sections by plays. No sub-groups,
-// and no intro until he writes one. Lazy for the same TDZ reason as Hosting.
-let _editedSections = null;
-const editedSections = () => {
-  if (_editedSections) return _editedSections;
+// ===== BY ROLE (Nov 29 2026, C-58) =====
+// Miles: "also i need one, Shot / Videography / Creative Direction / Production / Edits / Directing / Shooting / idk have somebody think through it".
+// Spec SPEC-2026-11-29-role-chapters.md, defaults: Directing folds into Creative
+// Direction, Shooting into Shot / Videography, no Hosting row, Edits moves here.
+// A video counts when its own tag OR his role line (the playlist's, or the
+// video's own) names the role, the rule the playlist matrix already uses. Every
+// role chapter is a mirror: its rows live in a project chapter too. Sections =
+// the section each row sits in on its own chapter, by plays. No intros until he
+// writes them. Lazy for the same TDZ reason as Hosting.
+const roleLineOf = (r) => `${EVENT_ROLES[(REEL_HOME.get(r) || {}).event] || ""} ${r.role || ""}`;
+const ROLE_CHAPTERS = [
+  ["Creative Direction", (r, line) => reelRoleTabs(r)[2] || /direct/i.test(line)],
+  ["Production", (r, line) => reelRoleTabs(r)[1] || /\bproduce[rd]\b/i.test(line)],
+  ["Shot / Videography", (r, line) => /\bshot\b|\bshooter\b/i.test(line)],
+  [SHELF_EDITS, (r, line) => reelRoleTabs(r)[4] || /\bedit(ed|or)\b/i.test(line)],
+];
+const ROLE_CHAPTER_NAMES = ROLE_CHAPTERS.map(([n]) => n);
+const _roleSections = {};
+const roleSections = (name) => {
+  if (_roleSections[name]) return _roleSections[name];
+  const test = ROLE_CHAPTERS.find(([n]) => n === name)[1];
   const secs = new Map(); // section -> {base, reels}
   for (const ev of eventStats) for (const r of ev.reels) {
     // Nov 29 2026, Miles: "also the edits doesnt include the trevor noah video and alysa liu".
-    // His playlist-level Edited word (MATRIX_OVERRIDES) counts too, not only per-reel cut tags.
-    if (!reelRoleTabs(r)[4] && !(MATRIX_OVERRIDES[ev.event] || {}).Edited) continue;
+    // His playlist-level Edited word (MATRIX_OVERRIDES) counts for Edits too.
+    if (!test(r, roleLineOf(r)) && !(name === SHELF_EDITS && (MATRIX_OVERRIDES[ev.event] || {}).Edited)) continue;
     const mv = ROW_CHAPTER[r.title];
     const section = mv ? mv.section : SECTION_MERGE[ev.event] || ev.event;
     if (!secs.has(section)) {
@@ -1377,11 +1391,11 @@ const editedSections = () => {
     }
     secs.get(section).reels.push(r);
   }
-  return (_editedSections = [...secs.values()]
+  return (_roleSections[name] = [...secs.values()]
     .map(x => { const g = groupSection(x.base.event, x.reels); return { ...sectionStats(x.base, g.reels), heads: g.heads }; })
-    // Nov 29 2026, Miles: "it should be organized in that way" (read: by year, like
-    // Campaigns / Franchises). Newest year first, plays inside a year.
-    .sort((a, b) => (eventYear(b) - eventYear(a)) || (b.totalPlays - a.totalPlays)));
+    // Nov 29 2026, Miles (Edits): "it should be organized in that way" (read: by year, like
+    // Campaigns / Franchises). Newest year first, plays inside a year. Other role chapters: by plays.
+    .sort((a, b) => (name === SHELF_EDITS && (eventYear(b) - eventYear(a))) || (b.totalPlays - a.totalPlays)));
 };
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
@@ -1483,9 +1497,8 @@ const shelfStats = () => {
     if (SECTION_TITLES[x.base.event]) x.base = { ...x.base, title: SECTION_TITLES[x.base.event] };
   }
   const out = CHAPTER_NAMES.map(name => {
-    const mirror = name === SHELF_EDITS;
-    let playlists = mirror ? editedSections()
-      : (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
+    const mirror = false;
+    let playlists = (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
     if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
@@ -1508,7 +1521,15 @@ const shelfStats = () => {
   }).filter(g => g.playlists.length);
   const head = out.filter(g => !CHAPTER_TAIL.includes(g.name)).sort((a, b) => b.totalPlays - a.totalPlays);
   const tail = CHAPTER_TAIL.map(n => out.find(g => g.name === n)).filter(Boolean);
-  return (_shelfStats = [...head, ...tail]);
+  // By role (C-58): the four role chapters, in the spec's order, after the projects.
+  const roles = ROLE_CHAPTER_NAMES.map(name => {
+    const playlists = roleSections(name);
+    const reels = playlists.flatMap(ev => ev.reels);
+    const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
+    return { name, slug: bucketSlug(name), playlists, mirror: true, role: true,
+      reelCount: reels.length, totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), cover: top ? thumbOf(top) : "" };
+  }).filter(g => g.playlists.length);
+  return (_shelfStats = [...head, ...tail, ...roles]);
 };
 const shelfBySlug = (slug) => (shelfStats().find(g => g.slug === slug) || {}).name || null;
 // The one derived count string every chapter surface prints, card and page.
@@ -3720,13 +3741,13 @@ function FeedEnd({ door, doors }) {
   );
 }
 
-function RoleCardGrid() {
+function RoleCardGrid({ view = "project" }) {
   const gridRef = useRef(null);
   usePlayWhenVisible(gridRef);          // offscreen cards stop decoding
   const onScreen = useOnScreen(gridRef); // ...and stop cycling
   return (
     <div className="work-grid" ref={gridRef}>
-      {shelfStats().map((b, i) => <BucketCard key={b.slug} b={b} i={i} onScreen={onScreen} />)}
+      {shelfStats().filter(b => !!b.role === (view === "role")).map((b, i) => <BucketCard key={b.slug} b={b} i={i} onScreen={onScreen} />)}
     </div>
   );
 }
@@ -3753,7 +3774,7 @@ const OLD_CHAPTER_SLUGS = {
   hosting: "event-coverage-hosting",
 };
 {
-  const live = CHAPTER_NAMES.map(bucketSlug);
+  const live = [...CHAPTER_NAMES, ...ROLE_CHAPTER_NAMES].map(bucketSlug);
   for (const [from, to] of Object.entries(OLD_CHAPTER_SLUGS)) {
     if (live.includes(from)) throw new Error(`OLD_CHAPTER_SLUGS: "${from}" is a live chapter slug again.`);
     if (!live.includes(to)) throw new Error(`OLD_CHAPTER_SLUGS: "${to}" is not a chapter slug.`);
@@ -3782,6 +3803,7 @@ const routeFromHash = () => {
   }
   const m = h.match(/^#\/work(?:\/([^\/?#]+))?\/?$/);
   if (!m) return { kind: "home", bucket: null };
+  if (m[1] && m[1].toLowerCase() === "by-role") return { kind: "work", bucket: null, view: "role" };
   const bucket = m[1] ? shelfBySlug(m[1].toLowerCase()) : null;
   return bucket ? { kind: "bucket", bucket } : { kind: "work", bucket: null };
 };
@@ -3952,9 +3974,10 @@ function BucketCard({ b, i, onScreen }) {
 // rows merged into Event Coverage / Hosting (ev.mirror) never make its tiles.
 // "Additional (N)" = the chapter's videos not shown as tiles; links to its page.
 const reelKey = (r) => r.postUrl || r.title;
-let _workChapters = null;
-const workChapters = () => {
-  if (_workChapters) return _workChapters;
+// By role (C-58): the same rules per view, so each view dedupes on its own.
+const _workChapters = {};
+const workChapters = (view = "project") => {
+  if (_workChapters[view]) return _workChapters[view];
   const seen = new Set(SET_LIST_FEATURED.map(x => reelKey(x.reel)));
   const pick = (g) => {
     const tiles = [];
@@ -3966,11 +3989,11 @@ const workChapters = () => {
     }
     return tiles;
   };
-  const groups = shelfStats();
+  const groups = shelfStats().filter(g => !!g.role === (view === "role"));
   const tilesOf = new Map();
   groups.filter(g => !g.mirror).forEach(g => tilesOf.set(g.slug, pick(g)));
   groups.filter(g => g.mirror).forEach(g => tilesOf.set(g.slug, pick(g)));
-  return (_workChapters = groups.map(g => {
+  return (_workChapters[view] = groups.map(g => {
     const tiles = tilesOf.get(g.slug);
     return { name: g.name, slug: g.slug, tiles, more: g.reelCount - tiles.length };
   }));
@@ -4026,19 +4049,32 @@ function ChapterRow({ tiles }) {
   );
 }
 
-function WorkGridPage() {
-  const chapters = workChapters();
+// The By project · By role switch (Nov 29 2026, C-58). By project stays the
+// default; By role lives at #/work/by-role so Back and shared links keep it.
+function WorkViewSwitch({ view }) {
+  return (
+    <div className="work-switch" role="tablist" aria-label="Sort work">
+      {[["project", "By project", "#/work"], ["role", "By role", "#/work/by-role"]].map(([id, label, href]) => (
+        <a key={id} href={href} role="tab" aria-selected={view === id} className={view === id ? "on" : ""}>{label}</a>
+      ))}
+    </div>
+  );
+}
+
+function WorkGridPage({ view = "project" }) {
+  const chapters = workChapters(view);
   return (
     <section id="work" className="m-workgrid" style={{ padding: "calc(104px + env(safe-area-inset-top)) clamp(24px, 5vw, 80px) 64px" }}>
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
         <FadeIn>
           {/* eyebrow dropped Sep 22 2026: the Set List below already says Portfolio (tyler-lens) */}
           <h1 className="serif-h" style={{ fontSize: "clamp(56px, 8vw, 104px)", margin: "0 0 12px 0" }}>Work</h1>
-          <p style={{ fontFamily: F, fontSize: 16, color: C.gray, margin: "0 0 48px 0", maxWidth: 560 }}>{TOTAL_REELS} videos · {fmtPlays(TOTAL_PLAYS)} plays.</p>
+          <p style={{ fontFamily: F, fontSize: 16, color: C.gray, margin: "0 0 24px 0", maxWidth: 560 }}>{TOTAL_REELS} videos · {fmtPlays(TOTAL_PLAYS)} plays.</p>
+          <WorkViewSwitch view={view} />
         </FadeIn>
         <FadeIn delay={0.08}>
           <h2 className="serif-h chap-h" style={{ margin: "0 0 32px" }}>Featured Work</h2>
-          <RoleCardGrid />
+          <RoleCardGrid key={view} view={view} />
         </FadeIn>
         {chapters.map(ch => (ch.tiles.length > 0 || ch.more > 0) && (
           <section className="chap" key={ch.slug}>
@@ -4331,7 +4367,7 @@ function BucketPage({ bucket }) {
     <section id="work" style={{ padding: "calc(104px + env(safe-area-inset-top)) clamp(24px, 5vw, 80px) 64px", maxWidth: 1180, margin: "0 auto" }}>
       <FadeIn>
         {/* 44px tap target: the back link is the only way out of a chapter. */}
-        <a href="#/work" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F, fontSize: 13, color: C.gray, textDecoration: "none", minHeight: 44, padding: "10px 12px 10px 0", marginBottom: 2 }}
+        <a href={b.role ? "#/work/by-role" : "#/work"} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F, fontSize: 13, color: C.gray, textDecoration: "none", minHeight: 44, padding: "10px 12px 10px 0", marginBottom: 2 }}
           onMouseEnter={e => e.currentTarget.style.color = C.mint} onMouseLeave={e => e.currentTarget.style.color = C.gray}>← All work</a>
         <span style={{ display: "block", fontFamily: F, fontSize: 12, fontWeight: 700, color: C.mint, textTransform: "uppercase", letterSpacing: "0.16em" }}>Work</span>
         <h1 className="serif-h" style={{ fontSize: "clamp(44px, 7vw, 92px)", textTransform: "uppercase", lineHeight: 1.02, margin: "10px 0 14px" }}>{b.name}</h1>
@@ -4581,6 +4617,9 @@ export default function Portfolio() {
         .serif-h { font-family: ${SERIF}; font-weight: 400; text-transform: uppercase; line-height: 0.82; letter-spacing: 0; color: ${C.white}; }
         .chap-h { font-size: clamp(44px, 5.4vw, 68px); }
         .chap { margin-top: 96px; }
+        .work-switch { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid ${C.border}; border-radius: 999px; margin: 0 0 48px; }
+        .work-switch a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: ${F}; font-size: 15px; font-weight: 500; color: ${C.gray}; text-decoration: none; }
+        .work-switch a.on { background: ${C.white}; color: ${C.bg}; }
         .chap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; margin-bottom: 40px; }
         .chap-more { font-family: ${SERIF}; font-size: 25px; color: ${C.white}; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
         .ch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
@@ -4803,7 +4842,7 @@ export default function Portfolio() {
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
-        {route.kind === "work" && (<><WorkGridPage /><SetList /></>)}
+        {route.kind === "work" && (<><WorkGridPage key={route.view || "project"} view={route.view} /><SetList /></>)}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
         {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
