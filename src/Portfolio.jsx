@@ -4274,6 +4274,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
     const home = SECTION_MERGE[(REEL_HOME.get(r) || {}).event] ? REEL_HOME.get(r) : null;
     return r.role || (home && home.role) || ev.role || (REEL_HOME.get(r) || {}).role || "";
   };
+  const credits = creditLinesOf(ev);
   return (
     <section style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
       <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
@@ -4282,8 +4283,9 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
       <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: 0, fontVariantNumeric: "tabular-nums" }}>
         {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
       </p>
-      {/* Nov 29 2026, Miles: "pleasd fix the chapter pages". The credit lines sat between
-          the header and the first video; they now close the project, Tyler's shape. */}
+      {credits.map(line => (
+        <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
+      ))}
       <div style={{ marginTop: 8 }}>
         <SwipeStrip reels={ev.reels} accent={(TL_CAT[BUCKET_OF[ev.event]] || TL_CAT["Event Coverage"]).accent} swipe={swipe} onSwipe={onSwipe} centered
           eyebrowOf={r => headOf.get(r)}
@@ -4315,7 +4317,6 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
       ) : MAX_SPLIT_PLAYLISTS.includes(ev.event) && (
         <Prose text={MAX_CASE_PARAS} size={16} measure="62ch" style={{ margin: "22px 0 0" }} />
       )}
-      <CreditsBlock ev={ev} />
     </section>
   );
 }
