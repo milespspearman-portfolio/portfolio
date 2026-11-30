@@ -1251,12 +1251,12 @@ const ROW_CHAPTER = {
   "Cracking the Semaphore Code": { chapter: "In-House Productions", section: "San Jose Semaphore" },
 };
 const SECTION_NOTES = { "San Jose Semaphore": "Standalone, not part of a campaign." };
-// Tyler build pass 2 (Nov 20 2026): '25 MAX London folds into the '25 MAX LA
-// section, which shows as "’25 MAX". The event keys stay, so CASE_TEXTS,
-// EVENT_GOALS and EVENT_CREDITS still read '25 MAX LA; London rows keep their
-// own playlist's role line.
-const SECTION_MERGE = { "’25 MAX London": "’25 MAX LA" };
-const SECTION_TITLES = { "’25 MAX LA": "’25 MAX" };
+// Tyler build pass 2 (Nov 20 2026) folded '25 MAX London into '25 MAX LA as one
+// "’25 MAX" section. Reversed Nov 30 2026, Miles: "we neeed to separate '25 MAX LA
+// from '25 MAX London". Each is its own campaign again, under its own name. The
+// merge machinery stays, empty, in case a merge is wanted later.
+const SECTION_MERGE = {};
+const SECTION_TITLES = {};
 // Row order inside a section, top to bottom. head null = loose rows, no header.
 // Each pattern is a substring of a reel title; a row takes the first match.
 const SECTION_GROUPS = {
@@ -1265,7 +1265,6 @@ const SECTION_GROUPS = {
     ["Coolest Job Series", ["Firefly Feature", "Coolest Job: Eric", "Coolest Job: Tongyu"]],
     ["Creator Assignments", ["Mark Rober", "Jessica Williams", "James Gunn"]],
     ["Acrobat Booth", ["’25 MAX: Acrobat Booth", "PDF Spaces"]],
-    ["MAX London", ["’25 MAX London:"]],
   ],
 };
 // Reorders a section's rows by SECTION_GROUPS and returns heads[n] = the header
@@ -1927,6 +1926,20 @@ const SET_LIST_FEATURED = Object.keys(SET_LIST_DESCS).flatMap(title => {
 // derived from the title by the same `slugify` CASE_INDEX is built with, so a tile
 // can only ever point at a real entry; anything else falls back to #/work.
 const caseHref = (reel) => { const s = slugify(reel.title); return s && CASE_INDEX[s] ? `#/case/${s}` : "#/work"; };
+// Nov 30 2026, Miles: "when i push the acrobat, it should go straight to the video
+// highlighed in its corresponding campaign". A thumbnail opens the chapter page at
+// #/work/<chapter>/at/<case-slug>: the page scrolls to that video's campaign and
+// its carousel starts on (and highlights) that video. First non-mirror section
+// holding the reel wins. A reel no chapter shows (Off the Clock past its 15)
+// keeps its own page.
+const reelHref = (reel) => {
+  const s = slugify(reel.title);
+  if (!s || !CASE_INDEX[s]) return "#/work";
+  for (const b of shelfStats()) for (const ev of b.playlists) {
+    if (!b.mirror && !ev.mirror && ev.reels.includes(reel)) return `#/work/${b.slug}/at/${s}`;
+  }
+  return caseHref(reel);
+};
 
 // The play glyph + count that rides the bottom-left of every tile, both tiers.
 function TilePlays({ reel }) {
@@ -1955,7 +1968,7 @@ function SetListTile({ item, live, onActivate, innerRef }) {
   const why = REEL_WHY[reel.title] || null;
   return (
     <div style={{ minWidth: 0 }}>
-      <a href={caseHref(reel)} ref={innerRef}
+      <a href={reelHref(reel)} ref={innerRef}
         onMouseEnter={onActivate} onFocus={onActivate}
         aria-label={`Play ${reel.title}`}
         style={{ position: "relative", display: "block", aspectRatio: "3 / 4", overflow: "hidden", background: "#111", textDecoration: "none" }}>
@@ -2655,8 +2668,8 @@ const reelDateStr = (r) => ((r.sub || "").split(" · ").pop() || "").trim();
 // can't swipe and the dots aren't buttons), 44px tap targets, and per-reel
 // lines from the caller (group header, role, feed link, why lines).
 function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = false, top = null, actions = null,
-  eyebrowOf, bylineOf, feedHref, extraOf }) {
-  const [idx, setIdx] = useState(0);               // active reel (carousel + swipe share it)
+  eyebrowOf, bylineOf, feedHref, extraOf, start = 0 }) {
+  const [idx, setIdx] = useState(start);               // active reel (carousel + swipe share it)
   const scRef = useRef(null);                      // carousel pager
   const swRef = useRef(null);                      // swipe pager
   const rafRef = useRef(0);
@@ -3817,6 +3830,12 @@ const routeFromHash = () => {
   if (fd) return { kind: "feed", bucket: null, door: fd[1] ? fd[1].toLowerCase() : null };
   const c = h.match(/^#\/case\/(.+?)\/?$/);
   if (c && CASE_INDEX[c[1].toLowerCase()]) return { kind: "case", bucket: null, slug: c[1].toLowerCase() };
+  const at = h.match(/^#\/work\/([^\/?#]+)\/at\/([^\/?#]+)\/?$/);
+  if (at) {
+    const bucket = shelfBySlug(at[1].toLowerCase());
+    if (bucket) return { kind: "bucket", bucket, focus: CASE_INDEX[at[2].toLowerCase()] ? at[2].toLowerCase() : null };
+    return { kind: "work", bucket: null };
+  }
   const w = h.match(/^#\/work\/([^\/?#]+)\/watch\/([^\/?#]+)\/?$/);
   if (w) {
     const bucket = shelfBySlug(w[1].toLowerCase());
@@ -3832,7 +3851,7 @@ const routeFromHash = () => {
 // Since the Tyler build (Nov 20 2026) it opens that video's own page.
 const goPlay = (e, r) => {
   const reel = portfolio[e] && portfolio[e].reels[r];
-  if (reel) window.location.hash = caseHref(reel);
+  if (reel) window.location.hash = reelHref(reel);
 };
 
 function useHashRoute() {
@@ -4025,7 +4044,7 @@ function ChapterTile({ reel }) {
   const tabs = reelRoleTabs(reel);
   const on = ROLE_TABS.filter((_, n) => tabs[n]);
   return (
-    <a href={caseHref(reel)} className="ch-tile" aria-label={reel.title} style={{ display: "block", minWidth: 0, textDecoration: "none", color: "inherit" }}>
+    <a href={reelHref(reel)} className="ch-tile" aria-label={reel.title} style={{ display: "block", minWidth: 0, textDecoration: "none", color: "inherit" }}>
       <span style={{ position: "relative", display: "block", aspectRatio: "9 / 16", overflow: "hidden", background: "#111" }}>
         <img src={thumbOf(reel)} alt="" loading="lazy" decoding="async"
           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
@@ -4310,7 +4329,15 @@ function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tig
 // eyebrow, so the categories survive without a grid. Case text, where one is
 // on file, follows the strip. `swipe` belongs to the page: one strip open at a
 // time is one <video> on the route.
-function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror = false }) {
+function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror = false, start = 0, focused = false }) {
+  // Thumbnail landing (Nov 30 2026): the focused campaign's title lands just
+  // under the nav once its layout settles, its carousel on the clicked video.
+  const secRef = useRef(null);
+  useEffect(() => {
+    if (!focused || !secRef.current) return;
+    const go = () => secRef.current && window.scrollTo({ top: secRef.current.getBoundingClientRect().top + window.scrollY - 84, behavior: "instant" });
+    go(); const t = setTimeout(go, 350); return () => clearTimeout(t);
+  }, [focused]);
   const headOf = new Map();
   let cur = null;
   ev.reels.forEach((r, n) => { if (ev.heads && ev.heads[n]) cur = ev.heads[n]; headOf.set(r, cur); });
@@ -4321,7 +4348,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
   };
   const credits = creditLinesOf(ev);
   return (
-    <section style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
+    <section ref={secRef} style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
       <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
       {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
       {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
@@ -4332,7 +4359,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
         <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
       ))}
       <div style={{ marginTop: 8 }}>
-        <SwipeStrip reels={ev.reels} accent={(TL_CAT[CHAPTER_OF[ev.homeEvent || ev.event]] || TL_CAT[CH_EC]).accent} swipe={swipe} onSwipe={onSwipe} centered
+        <SwipeStrip reels={ev.reels} accent={(TL_CAT[CHAPTER_OF[ev.homeEvent || ev.event]] || TL_CAT[CH_EC]).accent} swipe={swipe} onSwipe={onSwipe} centered start={start}
           eyebrowOf={r => headOf.get(r)}
           bylineOf={r => {
             const role = roleOf(r);
@@ -4366,8 +4393,16 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
   );
 }
 
-function BucketPage({ bucket }) {
+function BucketPage({ bucket, focus = null }) {
   const b = shelfStats().find(x => x.name === bucket);
+  // #/work/<chapter>/at/<case>: first non-mirror campaign holding that video.
+  let focusSi = -1, focusIdx = 0;
+  if (b && focus) b.playlists.some((ev, si) => {
+    if (b.mirror || ev.mirror) return false;
+    const n = ev.reels.findIndex(r => slugify(r.title) === focus);
+    if (n < 0) return false;
+    focusSi = si; focusIdx = n; return true;
+  });
   // One open video for the WHOLE page = one <video> mounted, ever.
   const [openKey, setOpenKey] = useState(null);
   useEffect(() => { setOpenKey(null); }, [bucket]);
@@ -4405,7 +4440,8 @@ function BucketPage({ bucket }) {
             {/* Nov 29 2026, his ask: every chapter's projects swipe left and
                 right (the Event Coverage strip), so a franchise like YAWA no
                 longer stacks down the page. */}
-            <EventStripSection ev={ev} chSlug={b.slug} tight={!!head} mirror={b.mirror || !!ev.mirror}
+            <EventStripSection key={si === focusSi ? `at:${focus}` : "strip"} ev={ev} chSlug={b.slug} tight={!!head} mirror={b.mirror || !!ev.mirror}
+              start={si === focusSi ? focusIdx : 0} focused={si === focusSi}
               swipe={openKey === `strip:${si}`}
               onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
           </Fragment>
@@ -4562,12 +4598,12 @@ export default function Portfolio() {
   // back to the single page, a plain #anchor has to be re-applied by hand — the
   // browser already tried to scroll before the sections mounted.
   useEffect(() => {
-    if (route.kind !== "home") { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); return; }
+    if (route.kind !== "home") { if (!route.focus) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); return; }
     const h = window.location.hash;
     if (!h || h.length < 2 || h.startsWith("#/")) return;
     const el = document.getElementById(h.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView());
-  }, [route.kind, route.bucket, route.slug]);
+  }, [route.kind, route.bucket, route.slug, route.focus]);
   // One tab title per page route (web checks Aug 22 + Sep 4, review Sep 23 §4).
   // Oct 11 2026: a #/case/<slug> tab carries that video's own title (verbatim
   // from the data) and a feed door names its door; everything else unchanged.
@@ -4850,7 +4886,7 @@ export default function Portfolio() {
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
         {route.kind === "work" && <WorkGridPage />}{/* Set List removed Nov 30 2026 (Miles: "i think we should take out the setlist") */}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
-        {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
+        {route.kind === "bucket" && <BucketPage bucket={route.bucket} focus={route.focus} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
         {route.kind === "case" && <CasePage slug={route.slug} />}
         {/* ===== #/work/<chapter>/watch/<slug> — that chapter's swipe feed ===== */}
@@ -4889,7 +4925,7 @@ export default function Portfolio() {
                 <p style={{ margin: 0 }}>I also host, present, and work in front of the camera.</p>
                 <p style={{ margin: 0 }}>I studied Marketing and Music at UC.</p>
                 <p style={{ margin: 0 }}>The music background shows up in how I think about rhythm, pacing, and storytelling.</p>
-                <p style={{ margin: 0 }}>And yeah, I'm also a <a href={(() => { const e = portfolio.findIndex(x => x.event === "Miles Music Media"); return e !== -1 && portfolio[e].reels[0] ? caseHref(portfolio[e].reels[0]) : "#/work"; })()}
+                <p style={{ margin: 0 }}>And yeah, I'm also a <a href={(() => { const e = portfolio.findIndex(x => x.event === "Miles Music Media"); return e !== -1 && portfolio[e].reels[0] ? reelHref(portfolio[e].reels[0]) : "#/work"; })()}
                   style={{ color: C.mint, textDecoration: "none", borderBottom: `1px solid ${alpha(C.mint, 33)}`, cursor: "pointer" }}
                   onMouseEnter={ev => ev.target.style.borderBottomColor = C.mint}
                   onMouseLeave={ev => ev.target.style.borderBottomColor = alpha(C.mint, 33)}
