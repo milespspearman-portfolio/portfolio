@@ -2523,13 +2523,14 @@ const depthFor = (i) => 0.55 + ((i * 37) % 100) / 100; // 0.55 .. 1.55, pseudo-r
 // THE HEADLINE ACT — cursor-driven parallax on the wall (transform-only,
 // requestAnimationFrame-throttled, no layout thrash) + per-card magnet in HeroCard.
 // Touch / no-hover pointers skip the pointer effects entirely.
-// ===== INTRO #2 — Live Flip Wall (draft 3, Nov 30 2026) =====
+// ===== INTRO #2 — Live Flip Wall (draft 4, Nov 30 2026) =====
 // One <canvas>, painted from a single gold-on-black thumbnail sheet
 // (public/intro2/sheet.jpg, 24 frames, ~0.36 MB). Big panels deal pages faster
 // and faster, with motion blur, while the camera levels out of a 30° tilt; a
-// slanted edge drains the wall to black and the pages keep running INSIDE the
-// letters of his name; the letters turn solid gold on the hit; the card then
-// lifts away like the last page. Black + gold only, name only.
+// slanted edge drains the wall to black while the 13 letters of his name land
+// one by one as split-flap tiles, each holding a piece of his work; they flip
+// to solid gold in a left-to-right wave with a small hop; the card then lifts
+// away like the last page. Black + gold only, name only.
 // Once per visit (?intro replays · ?intro=1.4 holds one frame for checking).
 // Tap / scroll / key skips. Reduced motion: the gold name fades in, nothing moves.
 // Brightness is capped (DIM / INK) so the fast page changes stay under the
@@ -2546,7 +2547,7 @@ const INTRO2_WILL_PLAY = (() => {
   try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
 })();
 const INTRO2_SHEET = "/intro2/sheet.jpg";
-const INTRO2_END = 3.05, INTRO2_HIT = 2.3, INTRO2_OPEN = 0.68, INTRO2_DIM = 0.42, INTRO2_INK = 0.58;
+const INTRO2_END = 3.2, INTRO2_HIT = 2.2, INTRO2_OPEN = 0.68, INTRO2_DIM = 0.42, INTRO2_INK = 0.58;
 // Start the download with the page, not after React mounts.
 const INTRO2_IMG = INTRO2_WILL_PLAY && !_reduceMotion ? Object.assign(new Image(), { src: INTRO2_SHEET }) : null;
 // Headline "Musician." — note onsets (swung eighths, 2:1), heights on the staff, valve taps.
@@ -2621,21 +2622,90 @@ function intro2Painter(cvs, img) {
     wctx.restore();
   };
 
-  // Name: two lines, as wide as the screen allows.
+  // Name: two lines, as wide as the screen allows. Every letter is measured and drawn on its own,
+  // so each one can flip like a flap on a departures board (and no browser letter-spacing is needed).
   const FAM = "Outfit, system-ui, sans-serif";
-  const setLS = (g, px) => { try { g.letterSpacing = (-0.02 * px).toFixed(2) + "px"; } catch { /* older Safari: default spacing */ } };
-  ctx.font = `800 100px ${FAM}`; setLS(ctx, 100);
-  const w100 = ctx.measureText("SPEARMAN").width || 540;
+  ctx.font = `800 100px ${FAM}`;
+  const w100 = (ctx.measureText("SPEARMAN").width || 540) - 14;
   const capR = (ctx.measureText("M").actualBoundingBoxAscent || 70) / 100;
   const fpx = Math.min((_isPhone ? 0.9 : 0.84) * W * 100 / w100, 0.34 * H);
-  const FONT = `800 ${fpx.toFixed(1)}px ${FAM}`, lh = fpx * 0.86, cap = fpx * capR;
-  const b1 = (cap - lh) / 2, b2 = (cap + lh) / 2;
-  const text = (g, s, stroke) => {
-    g.save(); g.translate(W / 2, H / 2); g.scale(s, s);
-    g.font = FONT; g.textAlign = "center"; g.textBaseline = "alphabetic"; setLS(g, fpx);
-    if (stroke) { g.strokeText("MILES", 0, b1); g.strokeText("SPEARMAN", 0, b2); }
-    else { g.fillText("MILES", 0, b1); g.fillText("SPEARMAN", 0, b2); }
-    g.restore();
+  const FONT = `800 ${fpx.toFixed(1)}px ${FAM}`, lh = fpx * 0.86, cap = fpx * capR, track = -0.02 * fpx;
+  ctx.font = FONT;
+  const mS = ctx.measureText("S"); // round letters reach a little past the flat ones
+  const asc = Math.ceil((mS.actualBoundingBoxAscent || cap) + 1), desc = Math.ceil((mS.actualBoundingBoxDescent || fpx * 0.02) + 1);
+  const lw = Math.max(1.25, fpx * 0.009), pad = Math.ceil(lw + 2);
+  const snap = v => Math.round(v * dpr) / dpr;
+  const LET = [];
+  let nameL = 0, nameR = 0;
+  ["MILES", "SPEARMAN"].forEach((str, ln) => {
+    const full = ctx.measureText(str).width + track * (str.length - 1);
+    for (let i = 0; i < str.length; i++) {
+      const w = ctx.measureText(str[i]).width;
+      const x = ctx.measureText(str.slice(0, i)).width + track * i - full / 2; // kerning kept
+      const base = ln ? (cap + lh) / 2 : (cap - lh) / 2;
+      // x, y = top-left of this letter's tile, measured from the middle of the screen, on whole pixels
+      LET.push({ ch: str[i], w, cx: x + w / 2, x: snap(W / 2 + x - pad) - W / 2, y: snap(H / 2 + base - asc - pad) - H / 2 });
+    }
+    nameL = Math.min(nameL, -full / 2); nameR = Math.max(nameR, full / 2);
+  });
+  // Each letter flips four times: lands, a second look, one more while the name holds, then gold.
+  const FD = [0.16, 0.13, 0.14, 0.15], WAVE = 0.18, GOLD_ST = 4;
+  const rnd = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+  LET.forEach((L, i) => {
+    L.n = i;
+    let a = 0.7; for (let k = 0, g = 0.13; k < i; k++, g *= 0.88) a += g; // landings speed up, like the pages
+    L.F = [a, a + 0.14, Math.max(1.72 + rnd(i) * 0.3, a + 0.4), INTRO2_HIT + WAVE * (L.cx - nameL) / (nameR - nameL)];
+  });
+  const TWc = Math.ceil(Math.max(...LET.map(L => L.w)) + 2 * pad), THc = asc + desc + 2 * pad;
+  const tc = mk(Math.ceil(TWc * dpr), Math.ceil(THc * dpr)), tctx = tc.getContext("2d");
+  const midP = Math.round((pad + asc - cap / 2) * dpr), midC = midP / dpr; // where the flap splits
+  const glyph = (g, L, stroke) => {
+    g.font = FONT; g.textAlign = "left"; g.textBaseline = "alphabetic";
+    if (stroke) g.strokeText(L.ch, pad, pad + asc); else g.fillText(L.ch, pad, pad + asc);
+  };
+  // Gold outline = stroke minus fill. A plain strokeText also traces the seams inside each letter
+  // (the font's shapes overlap), which shows as stray lines through E, A, M, R.
+  const ring = L => {
+    if (L.ring) return L.ring;
+    const c = mk(tc.width, tc.height), g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.strokeStyle = GOLD; g.lineWidth = 2 * lw; g.lineJoin = "round"; glyph(g, L, true);
+    g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; glyph(g, L);
+    return (L.ring = c);
+  };
+  const dark = a => {
+    if (a <= 0) return;
+    tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalCompositeOperation = "source-atop"; tctx.globalAlpha = a;
+    tctx.fillStyle = "#000"; tctx.fillRect(0, 0, tc.width, tc.height);
+  };
+  // Paint one letter in one of its looks into the shared tile: a piece of his work, or solid gold.
+  const tile = (L, st, bright) => {
+    tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.globalCompositeOperation = "source-over"; tctx.globalAlpha = 1;
+    tctx.clearRect(0, 0, TWc + 1, THc + 1);
+    if (st >= GOLD_ST) { tctx.fillStyle = GOLD; glyph(tctx, L); return; }
+    tctx.fillStyle = BG; glyph(tctx, L);
+    tctx.globalCompositeOperation = "source-atop"; tctx.globalAlpha = bright;
+    const f = (L.n * 5 + st * 7 + 1) % 24, bw = Math.max(L.w + 2 * pad, THc * 5 / 9) * 1.15, bh = bw * 1.8;
+    tctx.drawImage(img, (f % 6) * 320 + 1, ((f / 6) | 0) * 576 + 1, 318, 574, pad + L.w / 2 - bw / 2, THc / 2 - bh * 0.42, bw, bh);
+    tctx.globalAlpha = 1; tctx.fillStyle = BG; tctx.fillRect(0, midC - 0.6, TWc, 1.2); // the split across the flap
+    tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalCompositeOperation = "source-over"; tctx.globalAlpha = 0.85;
+    tctx.drawImage(ring(L), 0, 0);
+  };
+  // Draw the top or bottom half of the tile; sy < 1 squashes it toward the split (a flap seen edge-on).
+  const half = (L, top, sy) => {
+    if (sy < 0.02) return;
+    ctx.save(); ctx.translate(L.x, L.y + midC); ctx.scale(1, sy);
+    if (top) ctx.drawImage(tc, 0, 0, tc.width, midP, 0, -midC, tc.width / dpr, midC);
+    else ctx.drawImage(tc, 0, midP, tc.width, tc.height - midP, 0, 0, tc.width / dpr, (tc.height - midP) / dpr);
+    ctx.restore();
+  };
+  let goldC = null; // the finished gold name, built once: source for the glow and the pass of light
+  const gold = () => {
+    if (goldC) return goldC;
+    goldC = mk(cvs.width, cvs.height);
+    const g = goldC.getContext("2d");
+    for (const L of LET) { tile(L, GOLD_ST, 1); g.drawImage(tc, Math.round((W / 2 + L.x) * dpr), Math.round((H / 2 + L.y) * dpr)); }
+    return goldC;
   };
 
   const vig = wctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
@@ -2643,10 +2713,9 @@ function intro2Painter(cvs, img) {
   const sl = H * 0.18; // slant of the wipe edge
 
   return t => {
-    const hit = clamp((t - INTRO2_HIT) / 0.1);
-
     // 1 — the wall, through one eased camera move (30° tilt + close → level, then a slow push)
-    if (hit < 1) {
+    const wp = eIO((t - 1.0) / 0.75), xe = -sl + wp * (W + 2 * sl);
+    if (wp < 1) {
       wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.globalAlpha = 1;
       wctx.fillStyle = BG; wctx.fillRect(0, 0, W, H);
       const k = eCam(t / 1.4);
@@ -2665,8 +2734,7 @@ function intro2Painter(cvs, img) {
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     const li = clamp((t - 0.7) / 0.25); // letters arriving
-    const wp = eIO((t - 1.0) / 0.75), xe = -sl + wp * (W + 2 * sl);
-    if (hit < 1 && wp < 1) {
+    if (wp < 1) {
       ctx.save(); ctx.beginPath();
       ctx.moveTo(xe + sl / 2, 0); ctx.lineTo(W + 1, 0); ctx.lineTo(W + 1, H); ctx.lineTo(xe - sl / 2, H);
       ctx.closePath(); ctx.clip();
@@ -2678,28 +2746,44 @@ function intro2Painter(cvs, img) {
       ctx.restore();
     }
 
-    // 3 — the name: pages keep running inside the letters
-    const s = t >= INTRO2_HIT ? 1 + 0.05 * (1 - eOut((t - INTRO2_HIT) / 0.3)) : 1 + 0.32 * (1 - eOut((t - 0.7) / 0.9));
-    if (li > 0 && hit < 1) {
-      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
-      ictx.clearRect(0, 0, W, H);
-      ictx.fillStyle = BG; text(ictx, s);
-      // pages inside the letters brighten once the wall behind has gone dark, so the beat before the hit builds
-      ictx.globalCompositeOperation = "source-atop"; ictx.globalAlpha = INTRO2_INK + (0.94 - INTRO2_INK) * eIO((t - 1.5) / 0.6);
-      ictx.drawImage(wall, 0, 0, W, H);
-      ctx.globalAlpha = li; ctx.drawImage(ink, 0, 0, W, H);
-      // Gold outline = stroke minus fill. A plain strokeText also traces the seams inside each letter
-      // (the font's shapes overlap), which shows as stray lines through E, A, M, R.
-      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
-      ictx.clearRect(0, 0, W, H);
-      ictx.strokeStyle = GOLD; ictx.lineWidth = 2 * Math.max(1.25, fpx * 0.009); ictx.lineJoin = "round";
-      text(ictx, s, true);
-      ictx.globalCompositeOperation = "destination-out"; ictx.fillStyle = "#000"; text(ictx, s);
-      ictx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = li * (1 - hit) * 0.85; ctx.drawImage(ink, 0, 0, W, H);
-      ctx.globalAlpha = 1;
+    // 3 — the glow under the gold, growing as the gold runs across the name.
+    // Only the shadow is wanted, so the picture itself is drawn off-screen and its shadow thrown back.
+    const gT = t - INTRO2_HIT - FD[3];
+    if (gT > 0) {
+      ctx.save();
+      ctx.shadowColor = `rgba(245,197,24,${(clamp(gT / WAVE) * (0.25 + 0.6 * (1 - eOut((gT - WAVE) / 0.6)))).toFixed(3)})`;
+      ctx.shadowBlur = fpx * 0.3 * dpr; ctx.shadowOffsetX = 2 * W * dpr;
+      ctx.drawImage(gold(), -2 * W, 0, W, H);
+      ctx.restore();
     }
+
+    // 4 — the name: every letter is its own flap. Top half of the new look shows at once, the old top
+    // falls forward and darkens, then the new bottom swings down and brightens.
+    const s = 1 + 0.18 * (1 - eOut((t - 0.7) / 0.9));
+    const bright = INTRO2_INK + (0.94 - INTRO2_INK) * eIO((t - 1.5) / 0.6);
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s);
+    for (const L of LET) {
+      let n = 0; while (n < 4 && t >= L.F[n]) n++; // flips started
+      if (!n) continue;
+      const p0 = Math.pow(clamp((t - L.F[n - 1]) / FD[n - 1]), 1.5);  // falls faster as it goes
+      const p = n === 1 ? 0.5 + 0.5 * p0 : p0;                        // first landing: only the bottom swings
+      if (p >= 1) {
+        const u = n === GOLD_ST ? t - L.F[3] - FD[3] : 1;             // gold just landed: a small hop, like a valve
+        tile(L, n, bright);
+        if (u < 0.7) {
+          const px = L.x + pad + L.w / 2, py = L.y + midC, z = 1 + 0.07 * Math.exp(-10 * u);
+          ctx.save(); ctx.translate(px, py - 0.07 * fpx * Math.exp(-7 * u) * Math.sin(2 * Math.PI * u / 0.3)); ctx.scale(z, z); ctx.translate(-px, -py);
+          ctx.drawImage(tc, L.x, L.y, tc.width / dpr, tc.height / dpr);
+          ctx.restore();
+        } else ctx.drawImage(tc, L.x, L.y, tc.width / dpr, tc.height / dpr);
+        continue;
+      }
+      tile(L, n, bright); half(L, true, 1);
+      if (n > 1) { tile(L, n - 1, bright); half(L, false, 1); }
+      if (p < 0.5) { if (n > 1) { dark(1.2 * p); half(L, true, Math.cos(p * Math.PI)); } }
+      else { tile(L, n, bright); dark(0.9 * (1 - p)); half(L, false, -Math.cos(p * Math.PI)); }
+    }
+    ctx.restore();
 
     // the wipe's leading edge: one thin gold line
     if (wp > 0 && wp < 1) {
@@ -2710,25 +2794,18 @@ function intro2Painter(cvs, img) {
       ctx.restore();
     }
 
-    // 4 — the hit: solid gold, one pass of light, a glow that settles
-    if (hit > 0) {
+    // 5 — one pass of light across the gold name
+    const sw = (t - INTRO2_HIT - 0.42) / 0.5;
+    if (sw > 0 && sw < 1) {
+      ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
+      ictx.clearRect(0, 0, ink.width, ink.height); ictx.drawImage(gold(), 0, 0);
       ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
-      ictx.clearRect(0, 0, W, H);
-      ictx.fillStyle = GOLD; text(ictx, s);
-      const sw = (t - 2.42) / 0.5;
-      if (sw > 0 && sw < 1) {
-        const x = -W * 0.25 + eIO(sw) * W * 1.5, b = W * 0.09;
-        const g = ictx.createLinearGradient(x - b, 0, x + b, b * 0.7);
-        g.addColorStop(0, "rgba(255,247,205,0)"); g.addColorStop(0.5, "rgba(255,247,205,.9)"); g.addColorStop(1, "rgba(255,247,205,0)");
-        ictx.globalCompositeOperation = "source-atop"; ictx.fillStyle = g; ictx.fillRect(0, 0, W, H);
-      }
-      ctx.save();
-      ctx.globalAlpha = hit;
-      ctx.shadowColor = `rgba(245,197,24,${(0.22 + 0.55 * (1 - eOut((t - INTRO2_HIT) / 0.5))).toFixed(3)})`;
-      ctx.shadowBlur = fpx * 0.3 * dpr;
+      const x = -W * 0.25 + eIO(sw) * W * 1.5, b = W * 0.09;
+      const g = ictx.createLinearGradient(x - b, 0, x + b, b * 0.7);
+      g.addColorStop(0, "rgba(255,247,205,0)"); g.addColorStop(0.5, "rgba(255,247,205,.9)"); g.addColorStop(1, "rgba(255,247,205,0)");
+      ictx.globalCompositeOperation = "source-in"; ictx.fillStyle = g; ictx.fillRect(0, 0, W, H);
+      ictx.globalCompositeOperation = "source-over";
       ctx.drawImage(ink, 0, 0, W, H);
-      ctx.restore();
     }
   };
 }
@@ -2778,7 +2855,7 @@ function IntroFlipWall() {
           if (dead) return;
           if (!t0) t0 = now;
           const t = Math.max(0, (now - t0) / 1000);
-          draw(Math.min(t, INTRO2_END));
+          try { draw(Math.min(t, INTRO2_END)); } catch (e) { console.warn("intro2 skipped:", e); finish(); return; }
           if (t >= INTRO2_END) finish(); else raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
