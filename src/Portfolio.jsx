@@ -1622,6 +1622,16 @@ const ROLE_CHAPTERS = [
   [SHELF_EDITS, (r, line) => reelRoleTabs(r)[4] || /\bedit(ed|or)\b/i.test(line)],
 ];
 const ROLE_CHAPTER_NAMES = ROLE_CHAPTERS.map(([n]) => n);
+// Nov 30 2026, Miles: "also, we should make sure that the videography one shows up.
+// We will need to showcase a couple new videos coming later this month."
+// Shot / Videography also sits on the default #/work view (card + tile row), not
+// only behind the By role switch. NEW VIDEOS: add the reel to its playlist in
+// `portfolio` with a role line that says "Shot" (his words), plus `pin: true`.
+// A pinned reel leads its tiles on #/work and its section leads the chapter page.
+// No pinned reels = nothing changes on the site.
+const SHELF_SHOT = "Shot / Videography";
+const isPinned = (r) => !!(r && r.pin);
+const pinFirst = (a, b) => isPinned(b) - isPinned(a);
 const _roleSections = {};
 const roleSections = (name) => {
   if (_roleSections[name]) return _roleSections[name];
@@ -1645,7 +1655,7 @@ const roleSections = (name) => {
     // Nov 29 2026, Miles (Edits): "it should be organized in that way" (read: by year, like
     // Campaigns / Franchises). Newest year first, plays inside a year. Other role chapters: by plays.
     // Nov 30 2026, Miles: "the milesmusicmedia section should be ... at the bottom when you tap into edits".
-    .sort((a, b) => (name === SHELF_EDITS && ((isMMM(a) - isMMM(b)) || (eventYear(b) - eventYear(a)))) || (b.totalPlays - a.totalPlays)));
+    .sort((a, b) => (a.reels.some(isPinned) ? 0 : 1) - (b.reels.some(isPinned) ? 0 : 1) || (name === SHELF_EDITS && ((isMMM(a) - isMMM(b)) || (eventYear(b) - eventYear(a)))) || (b.totalPlays - a.totalPlays)));
 };
 const isMMM = (sec) => sec.reels.some(r => /@milesmusicmedia/.test(r.sub || "")) ? 1 : 0;
 
@@ -4529,7 +4539,7 @@ function RoleCardGrid({ view = "project" }) {
   const onScreen = useOnScreen(gridRef); // ...and stop cycling
   return (
     <div className="work-grid" ref={gridRef}>
-      {shelfStats().filter(b => !!b.role === (view === "role")).map((b, i) => (
+      {workGroups(view).map((b, i) => (
         <div key={b.slug} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <BucketCard b={b} i={i} onScreen={onScreen} />
           {CHAPTER_BLURBS[b.name] && (
@@ -4774,6 +4784,8 @@ function BucketCard({ b, i, onScreen }) {
 // "Additional (N)" = the chapter's videos not shown as tiles; links to its page.
 const reelKey = (r) => r.postUrl || r.title;
 // By role (C-58): the same rules per view, so each view dedupes on its own.
+// By project also carries Shot / Videography at the end (Nov 30 2026, see SHELF_SHOT).
+const workGroups = (view = "project") => shelfStats().filter(g => view === "role" ? !!g.role : (!g.role || g.name === SHELF_SHOT));
 const _workChapters = {};
 const workChapters = (view = "project") => {
   if (_workChapters[view]) return _workChapters[view];
@@ -4781,14 +4793,14 @@ const workChapters = (view = "project") => {
   const pick = (g) => {
     const tiles = [];
     const all = g.playlists.filter(ev => g.mirror || !ev.mirror).flatMap(ev => ev.reels);
-    for (const r of [...all].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))) {
+    for (const r of [...all].sort((a, b) => pinFirst(a, b) || playsNum(b.plays) - playsNum(a.plays))) {
       if (tiles.length >= 4) break;
       if (seen.has(reelKey(r))) continue;
       seen.add(reelKey(r)); tiles.push(r);
     }
     return tiles;
   };
-  const groups = shelfStats().filter(g => !!g.role === (view === "role"));
+  const groups = workGroups(view);
   const tilesOf = new Map();
   groups.filter(g => !g.mirror).forEach(g => tilesOf.set(g.slug, pick(g)));
   groups.filter(g => g.mirror).forEach(g => tilesOf.set(g.slug, pick(g)));
@@ -5195,7 +5207,7 @@ function BucketPage({ bucket, focus = null }) {
     <section id="work" style={{ padding: "calc(104px + env(safe-area-inset-top)) clamp(24px, 5vw, 80px) 64px", maxWidth: 1180, margin: "0 auto" }}>
       <FadeIn>
         {/* 44px tap target: the back link is the only way out of a chapter. */}
-        <a href={b.role ? "#/work/by-role" : "#/work"} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F, fontSize: 13, color: C.gray, textDecoration: "none", minHeight: 44, padding: "10px 12px 10px 0", marginBottom: 2 }}
+        <a href={b.role && b.name !== SHELF_SHOT ? "#/work/by-role" : "#/work"} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: F, fontSize: 13, color: C.gray, textDecoration: "none", minHeight: 44, padding: "10px 12px 10px 0", marginBottom: 2 }}
           onMouseEnter={e => e.currentTarget.style.color = C.mint} onMouseLeave={e => e.currentTarget.style.color = C.gray}>← All work</a>
         <span style={{ display: "block", fontFamily: F, fontSize: 12, fontWeight: 700, color: C.mint, textTransform: "uppercase", letterSpacing: "0.16em" }}>Work</span>
         <h1 className="serif-h" style={{ fontSize: "clamp(44px, 7vw, 92px)", textTransform: "uppercase", lineHeight: 1.02, margin: "10px 0 14px" }}>{b.name}</h1>
