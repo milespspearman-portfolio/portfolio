@@ -3013,7 +3013,8 @@ function OpeningWall() {
             chill". Same words, on a sticky note. */}
         <span className="tc-sticky" data-eyebrow="" style={{ display: "inline-block", position: "relative", fontFamily: "'Caveat', cursive", fontSize: 22, fontWeight: 600, lineHeight: 1.15, color: "#3A3323", background: "#FFE97A", padding: "12px 18px 14px", borderRadius: 2, transform: "rotate(-2.5deg)", boxShadow: "0 8px 20px rgba(0,0,0,0.45)", marginBottom: 18 }}>Social Producer @Adobe | San Francisco</span>
         <h1 className={"i2h" + (wordsGo ? " i2h-go" : "")} aria-label="Creative. Producer. Musician." style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
-          {/* Creative. — his work runs through the letters like a reel, then the word prints solid */}
+          {/* Creative. — his work runs through the letters like a reel, then the word prints solid.
+              Safari holds a step-end animation on its second-to-last keyframe when it ends, so the end state sits at 99.9% as well as 100%. */}
           <span className="i2w i2-creative" aria-hidden="true"><span className="i2reel">Creative</span><span className="i2dot" style={{ color: C.mint }}>.</span></span><br />
           {/* Producer. — three shots, hard cuts: wide, tight, final (his jump-cut edit), framed by a viewfinder */}
           <span className="i2w i2-producer" aria-hidden="true"><span className="i2cut"><span className="i2shot">Producer<span style={{ color: C.mint }}>.</span></span></span><span className="i2vf"><i /><i /><i /><i /><b>REC</b></span></span><br />
@@ -3038,7 +3039,7 @@ function OpeningWall() {
             66%{background-position:0% 62%,0 0}
             77%{background-position:40% 88%,0 0}
             88%{background-position:80% 36%,0 0}
-            100%{opacity:1;color:${C.white};background-position:0 0,0 0}
+            99.9%,100%{opacity:1;color:${C.white};background-position:0 0,0 0}
           }
           .i2h-go .i2-creative{animation:i2stamp .5s cubic-bezier(.2,1.5,.4,1) calc(var(--d0) + .8s)}
           @keyframes i2stamp{from{transform:scale(1.07)}to{transform:none}}
@@ -3048,7 +3049,7 @@ function OpeningWall() {
 
           .i2cut{display:inline-block;opacity:0}
           .i2h-go .i2cut{animation:i2cut .66s step-end var(--p0) forwards}
-          @keyframes i2cut{0%{opacity:1;clip-path:inset(-.04em -.03em)}100%{opacity:1;clip-path:none}}
+          @keyframes i2cut{0%{opacity:1;clip-path:inset(-.04em -.03em)}99.9%,100%{opacity:1;clip-path:none}}
           .i2shot{display:inline-block;transform-origin:50% 56%}
           .i2h-go .i2shot{animation:i2shot .66s step-end var(--p0)}
           @keyframes i2shot{0%{transform:scale(.5)}33%{transform:scale(2.2) translateX(9%)}66%,100%{transform:none}}
