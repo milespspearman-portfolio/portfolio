@@ -4795,7 +4795,8 @@ const workChapters = (view = "project") => {
     const all = g.playlists.filter(ev => g.mirror || !ev.mirror).flatMap(ev => ev.reels);
     for (const r of [...all].sort((a, b) => pinFirst(a, b) || playsNum(b.plays) - playsNum(a.plays))) {
       if (tiles.length >= 4) break;
-      if (seen.has(reelKey(r))) continue;
+      // Pinned reels always lead the Shot / Videography row, even when a project row shows them too.
+      if (seen.has(reelKey(r)) && !(g.name === SHELF_SHOT && isPinned(r))) continue;
       seen.add(reelKey(r)); tiles.push(r);
     }
     return tiles;
