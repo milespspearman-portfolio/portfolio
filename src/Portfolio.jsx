@@ -1297,12 +1297,12 @@ const ROW_CHAPTER = {
   "Cracking the Semaphore Code": { chapter: "In-House Productions", section: "San Jose Semaphore" },
 };
 const SECTION_NOTES = { "San Jose Semaphore": "Standalone, not part of a campaign." };
-// Tyler build pass 2 (Nov 20 2026): '25 MAX London folds into the '25 MAX LA
-// section, which shows as "’25 MAX". The event keys stay, so CASE_TEXTS,
-// EVENT_GOALS and EVENT_CREDITS still read '25 MAX LA; London rows keep their
-// own playlist's role line.
-const SECTION_MERGE = { "’25 MAX London": "’25 MAX LA" };
-const SECTION_TITLES = { "’25 MAX LA": "’25 MAX" };
+// Tyler build pass 2 (Nov 20 2026) folded '25 MAX London into '25 MAX LA as one
+// "’25 MAX" section. Reversed Nov 30 2026, Miles: "we neeed to separate '25 MAX LA
+// from '25 MAX London". Each is its own campaign again, under its own name. The
+// merge machinery stays, empty, in case a merge is wanted later.
+const SECTION_MERGE = {};
+const SECTION_TITLES = {};
 // Row order inside a section, top to bottom. head null = loose rows, no header.
 // Each pattern is a substring of a reel title; a row takes the first match.
 const SECTION_GROUPS = {
@@ -1311,7 +1311,6 @@ const SECTION_GROUPS = {
     ["Coolest Job Series", ["Firefly Feature", "Coolest Job: Eric", "Coolest Job: Tongyu"]],
     ["Creator Assignments", ["Mark Rober", "Jessica Williams", "James Gunn"]],
     ["Acrobat Booth", ["’25 MAX: Acrobat Booth", "PDF Spaces"]],
-    ["MAX London", ["’25 MAX London:"]],
   ],
 };
 // Reorders a section's rows by SECTION_GROUPS and returns heads[n] = the header
@@ -1440,8 +1439,10 @@ const roleSections = (name) => {
     .map(x => { const g = groupSection(x.base.event, x.reels); return { ...sectionStats(x.base, g.reels), heads: g.heads }; })
     // Nov 29 2026, Miles (Edits): "it should be organized in that way" (read: by year, like
     // Campaigns / Franchises). Newest year first, plays inside a year. Other role chapters: by plays.
-    .sort((a, b) => (name === SHELF_EDITS && (eventYear(b) - eventYear(a))) || (b.totalPlays - a.totalPlays)));
+    // Nov 30 2026, Miles: "the milesmusicmedia section should be ... at the bottom when you tap into edits".
+    .sort((a, b) => (name === SHELF_EDITS && ((isMMM(a) - isMMM(b)) || (eventYear(b) - eventYear(a)))) || (b.totalPlays - a.totalPlays)));
 };
+const isMMM = (sec) => sec.reels.some(r => /@milesmusicmedia/.test(r.sub || "")) ? 1 : 0;
 
 // Shelf-level stats for the #/work grid. Every number DERIVED from the same
 // rows the player uses, never hand-typed. Card art follows the playlist-cover
@@ -1546,7 +1547,8 @@ const shelfStats = () => {
     let playlists = (secs[name] || []).filter(x => x.reels.length).map(x => ({ ...sectionStats(x.base, x.reels), heads: x.heads || [] }));
     const ord = SUBGROUP_ORDER[name];
     const oi = (p) => { const i = ord.indexOf(subgroupOf(name, p)); return i < 0 ? ord.length : i; };
-    if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(a) - eventYear(b) || firstPost(a) - firstPost(b));
+    // Nov 29 2026 (fix list #9): newest first, same as the Timeline.
+    if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || seasonRank(a) - seasonRank(b) || eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
@@ -1581,11 +1583,15 @@ const shelfBySlug = (slug) => (shelfStats().find(g => g.slug === slug) || {}).na
 const groupCount = (g) => `${g.reelCount} ${g.reelCount === 1 ? "video" : "videos"}${g.totalPlays > 0 ? ` · ${fmtPlays(g.totalPlays)} plays` : ""}`;
 
 // ===== CAREER TIMELINE data (professional work only; jazz/Off the Clock fenced out) =====
+// Nov 29 2026 (Miles: "lets totally fix the timeline i think its out of date"):
+// the timeline files every project under its Work chapter (CHAPTER_OF / ROW_CHAPTER),
+// so Work and Timeline share one category system. The old Aug 7 buckets
+// (BUCKET_OF) still fence out Off the Clock and feed the Feed doors.
 const TL_CAT = {
-  "Event Coverage": { accent: C.gold, chip: typeLabel("Event Coverage") },
-  "In-House Production": { accent: "#4EA8DE", chip: typeLabel("In-House Production") },
-  // New Aug 7 bucket — the chip is the bucket name itself, no new claim.
-  "Brand Partnerships": { accent: "#FF6A38", chip: typeLabel("Brand Partnerships") },
+  [CH_EC]: { accent: C.gold, chip: CH_EC },
+  "In-House Productions": { accent: "#4EA8DE", chip: "In-House Productions" },
+  [CH_CAMPAIGNS]: { accent: "#2EC4B6", chip: CH_CAMPAIGNS },
+  "Brand Collabs": { accent: "#FF6A38", chip: "Brand Collabs" },
 };
 const proEvents = eventStats.filter(ev => BUCKET_OF[ev.event] !== "Off the Clock");
 // Year bucket = the event's MODAL year (the year most of its reels landed in), tie-break to the
@@ -1598,19 +1604,34 @@ const yearOf = (ev) => {
 // projects (In-House Production, Brand Partnerships) split into one node PER
 // year, each carrying that year's reels, so an ongoing series lands each reel
 // where it actually happened. Playlists stay whole — only the spine splits.
-const _spineNode = (ev, reels, uid) => {
+const _spineNode = (ev, reels, uid, chapter, title) => {
   const top = [...reels].sort((a, b) => playsNum(b.plays) - playsNum(a.plays))[0];
-  return { ...ev, idx: uid, reels, cover: thumbOf(top), coverLandscape: !!top.landscape, totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), window: fmtWindow({ reels }) };
+  const moved = title !== ev.event;
+  return { ...ev, ...(moved ? { role: "" } : {}), idx: uid, reels, chapter, title, cover: thumbOf(top), coverLandscape: !!top.landscape, totalPlays: reels.reduce((s, r) => s + playsNum(r.plays), 0), window: fmtWindow({ reels }) };
 };
 const timelineNodes = [];
 proEvents.forEach(ev => {
-  if (BUCKET_OF[ev.event] !== "Event Coverage") {
-    const byYear = {};
-    ev.reels.forEach(r => { const y = new Date(reelDate(r)).getFullYear() || 0; (byYear[y] = byYear[y] || []).push(r); });
-    Object.keys(byYear).forEach(y => timelineNodes.push(_spineNode(ev, byYear[y], `${ev.idx}:${y}`)));
-  } else {
-    timelineNodes.push(_spineNode(ev, ev.reels, `e${ev.idx}`));
-  }
+  // Rows Work moved out of their playlist (ROW_CHAPTER: Coolest Job, Semaphore)
+  // get their own node under the same section name and chapter Work gives them.
+  const parts = new Map();
+  ev.reels.forEach(r => {
+    const mv = ROW_CHAPTER[r.title];
+    const title = mv && mv.section !== ev.event ? mv.section : ev.event;
+    const chapter = mv ? mv.chapter : CHAPTER_OF[ev.event];
+    const k = `${chapter}|${title}`;
+    if (!parts.has(k)) parts.set(k, { chapter, title, reels: [] });
+    parts.get(k).reels.push(r);
+  });
+  [...parts.values()].forEach(({ chapter, title, reels }, n) => {
+    const uid = n ? `${ev.idx}.${n}` : `${ev.idx}`;
+    if (chapter !== CH_EC) {
+      const byYear = {};
+      reels.forEach(r => { const y = new Date(reelDate(r)).getFullYear() || 0; (byYear[y] = byYear[y] || []).push(r); });
+      Object.keys(byYear).forEach(y => timelineNodes.push(_spineNode(ev, byYear[y], `${uid}:${y}`, chapter, title)));
+    } else {
+      timelineNodes.push(_spineNode(ev, reels, `e${uid}`, chapter, title));
+    }
+  });
 });
 // Modal-year desc, then most-recently-active within the year — buckets and order agree.
 timelineNodes.sort((a, b) => (yearOf(b) - yearOf(a)) || (Math.max(...b.reels.map(reelDate)) - Math.max(...a.reels.map(reelDate))));
@@ -1970,6 +1991,20 @@ const SET_LIST_FEATURED = Object.keys(SET_LIST_DESCS).flatMap(title => {
 // derived from the title by the same `slugify` CASE_INDEX is built with, so a tile
 // can only ever point at a real entry; anything else falls back to #/work.
 const caseHref = (reel) => { const s = slugify(reel.title); return s && CASE_INDEX[s] ? `#/case/${s}` : "#/work"; };
+// Nov 30 2026, Miles: "when i push the acrobat, it should go straight to the video
+// highlighed in its corresponding campaign". A thumbnail opens the chapter page at
+// #/work/<chapter>/at/<case-slug>: the page scrolls to that video's campaign and
+// its carousel starts on (and highlights) that video. First non-mirror section
+// holding the reel wins. A reel no chapter shows (Off the Clock past its 15)
+// keeps its own page.
+const reelHref = (reel) => {
+  const s = slugify(reel.title);
+  if (!s || !CASE_INDEX[s]) return "#/work";
+  for (const b of shelfStats()) for (const ev of b.playlists) {
+    if (!b.mirror && !ev.mirror && ev.reels.includes(reel)) return `#/work/${b.slug}/at/${s}`;
+  }
+  return caseHref(reel);
+};
 
 // The play glyph + count that rides the bottom-left of every tile, both tiers.
 function TilePlays({ reel }) {
@@ -1998,7 +2033,7 @@ function SetListTile({ item, live, onActivate, innerRef }) {
   const why = REEL_WHY[reel.title] || null;
   return (
     <div style={{ minWidth: 0 }}>
-      <a href={caseHref(reel)} ref={innerRef}
+      <a href={reelHref(reel)} ref={innerRef}
         onMouseEnter={onActivate} onFocus={onActivate}
         aria-label={`Play ${reel.title}`}
         style={{ position: "relative", display: "block", aspectRatio: "3 / 4", overflow: "hidden", background: "#111", textDecoration: "none" }}>
@@ -2038,7 +2073,7 @@ function SetListTile({ item, live, onActivate, innerRef }) {
   );
 }
 
-function SetList() {
+function SetList({ embedded = false }) {
   const [active, setActive] = useState(-1);
   const tiles = useRef([]);
   const ratios = useRef(new Map());
@@ -2080,7 +2115,7 @@ function SetList() {
   }));
   useEffect(() => () => { if (io.current) { io.current.disconnect(); io.current = null; } ratios.current.clear(); }, []);
   return (
-    <section id="set-list" style={{ padding: "24px clamp(24px, 5vw, 80px) 64px" }}>
+    <section id="set-list" style={{ padding: embedded ? "0 0 56px" : "24px clamp(24px, 5vw, 80px) 64px" }}>
       {/* 1400 so five text columns are five readable columns. At the old
           860-ish measure each one lands near 30 characters, which is a word a
           line and reads as broken rather than as five write-ups. */}
@@ -2698,8 +2733,8 @@ const reelDateStr = (r) => ((r.sub || "").split(" · ").pop() || "").trim();
 // can't swipe and the dots aren't buttons), 44px tap targets, and per-reel
 // lines from the caller (group header, role, feed link, why lines).
 function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = false, top = null, actions = null,
-  eyebrowOf, bylineOf, feedHref, extraOf }) {
-  const [idx, setIdx] = useState(0);               // active reel (carousel + swipe share it)
+  eyebrowOf, bylineOf, feedHref, extraOf, start = 0 }) {
+  const [idx, setIdx] = useState(start);               // active reel (carousel + swipe share it)
   const scRef = useRef(null);                      // carousel pager
   const swRef = useRef(null);                      // swipe pager
   const rafRef = useRef(0);
@@ -3050,7 +3085,7 @@ function CareerTimeline() {
 
         {timelineNodes.map((ev) => {
           const yr = yearOf(ev);
-          const cat = TL_CAT[BUCKET_OF[ev.event]] || { accent: C.mint, chip: "" };
+          const cat = TL_CAT[ev.chapter] || { accent: C.mint, chip: "" };
           const open = openIdx === ev.idx;
           // A year header renders only where the FILTERED list says it should:
           // on the first surviving node of a year that still has one. A year
@@ -3118,9 +3153,9 @@ function CareerTimeline() {
                   </span>
                   <span style={{ minWidth: 0 }}>
                     <span className="tl-cat" style={{ display: "block", fontFamily: F, fontSize: 10, fontWeight: 700, color: inkHue(cat.accent), letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>{cat.chip}</span>
-                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{ev.event}</span>
+                    <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{SECTION_TITLES[SECTION_MERGE[ev.title] || ev.title] || ev.title}</span>
                     {ev.role && <span style={{ display: "block", fontFamily: F, fontSize: 12.5, color: "rgba(var(--c-ink-rgb),0.72)", marginTop: 4, lineHeight: 1.4 }}>{ev.role}</span>}
-                    {EVENT_BRANDS[ev.event] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.event]}</span>}
+                    {EVENT_BRANDS[ev.title] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.title]}</span>}
                     <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 6 }}>{reels.length} {reels.length === 1 ? "video" : "videos"}</span>
                     {ev.totalPlays > 0 && <span style={{ display: "inline-block", fontFamily: F, fontSize: 22, fontWeight: 800, color: C.red, fontVariantNumeric: "tabular-nums", marginTop: 6 }}>{fmtPlays(ev.totalPlays)} plays</span>}
                   </span>
@@ -3772,7 +3807,7 @@ function FeedEnd({ door, doors }) {
                 <span className="fd-fr">{o.items[0] && <img src={thumbOf(o.items[0].reel)} alt="" loading="lazy" decoding="async" />}</span>
                 <span className="fd-hue" style={{ background: o.hue }} />
                 <span className="fd-l">{o.label}</span>
-                <span className="fd-m">{o.count} videos · {fmtPlays(o.plays)} plays</span>
+                <span className="fd-m">{o.items.length} videos · {fmtPlays(o.setPlays)} plays</span>
               </a>
             </li>
           ))}
@@ -3786,13 +3821,33 @@ function FeedEnd({ door, doors }) {
   );
 }
 
+// Nov 30 2026: one line under each chapter card, Miles's own drafts verbatim
+// ("this is a terrible draft" — his to edit). Set List style: card, then words.
+const CHAPTER_BLURBS = {
+  [CH_EC]: { hook: "On the ground for Adobe", line: "I've been hosting videos since 2021, most recently as an on-the-ground correspondent for Adobe's Social Creative Studio, covering new features. Expect interviews, a few hot takes, and maybe fonts set on fire." },
+  [CH_CAMPAIGNS]: { hook: "Formats that keep running", line: "Adobe franchise videos where I either created the formula or carried a winning format forward, whether I'm on camera or not." },
+  "Edits": { hook: "Footage in, story out", line: "Sometimes I'm in front of the camera, sometimes I'm handed raw footage. Either way I cut it into a story." },
+  "In-House Productions": { hook: "The office becomes a studio", line: "Shoots that turned our office into a production house, for one-off videos that had to land the first time." },
+  "Brand Collabs": { hook: "Creator work for brands", line: "As a part-time content creator, I've worked with brands like Upworthy, Taco Bell, and The College Tour." },
+  "Off the Clock": { hook: "Jazz, live and explained", line: "If you want me playing at your venue or teaching some jazz history, here's my work." },
+};
 function RoleCardGrid({ view = "project" }) {
   const gridRef = useRef(null);
   usePlayWhenVisible(gridRef);          // offscreen cards stop decoding
   const onScreen = useOnScreen(gridRef); // ...and stop cycling
   return (
     <div className="work-grid" ref={gridRef}>
-      {shelfStats().filter(b => !!b.role === (view === "role")).map((b, i) => <BucketCard key={b.slug} b={b} i={i} onScreen={onScreen} />)}
+      {shelfStats().filter(b => !!b.role === (view === "role")).map((b, i) => (
+        <div key={b.slug} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <BucketCard b={b} i={i} onScreen={onScreen} />
+          {CHAPTER_BLURBS[b.name] && (
+            <div style={{ borderLeft: "2px solid " + C.red, paddingLeft: 14, display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ fontFamily: F, fontSize: 16, fontWeight: 700, color: C.white, letterSpacing: "-0.01em", lineHeight: 1.25 }}>{CHAPTER_BLURBS[b.name].hook}</div>
+              <p style={{ fontFamily: F, fontSize: 13.5, color: C.gray, lineHeight: 1.55, margin: 0 }}>{CHAPTER_BLURBS[b.name].line}</p>
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -3840,6 +3895,12 @@ const routeFromHash = () => {
   if (fd) return { kind: "feed", bucket: null, door: fd[1] ? fd[1].toLowerCase() : null };
   const c = h.match(/^#\/case\/(.+?)\/?$/);
   if (c && CASE_INDEX[c[1].toLowerCase()]) return { kind: "case", bucket: null, slug: c[1].toLowerCase() };
+  const at = h.match(/^#\/work\/([^\/?#]+)\/at\/([^\/?#]+)\/?$/);
+  if (at) {
+    const bucket = shelfBySlug(at[1].toLowerCase());
+    if (bucket) return { kind: "bucket", bucket, focus: CASE_INDEX[at[2].toLowerCase()] ? at[2].toLowerCase() : null };
+    return { kind: "work", bucket: null };
+  }
   const w = h.match(/^#\/work\/([^\/?#]+)\/watch\/([^\/?#]+)\/?$/);
   if (w) {
     const bucket = shelfBySlug(w[1].toLowerCase());
@@ -3856,7 +3917,7 @@ const routeFromHash = () => {
 // Since the Tyler build (Nov 20 2026) it opens that video's own page.
 const goPlay = (e, r) => {
   const reel = portfolio[e] && portfolio[e].reels[r];
-  if (reel) window.location.hash = caseHref(reel);
+  if (reel) window.location.hash = reelHref(reel);
 };
 
 function useHashRoute() {
@@ -4050,7 +4111,7 @@ function ChapterTile({ reel }) {
   const tabs = reelRoleTabs(reel);
   const on = ROLE_TABS.filter((_, n) => tabs[n]);
   return (
-    <a href={caseHref(reel)} className="ch-tile" aria-label={reel.title} style={{ display: "block", minWidth: 0, textDecoration: "none", color: "inherit" }}>
+    <a href={reelHref(reel)} className="ch-tile" aria-label={reel.title} style={{ display: "block", minWidth: 0, textDecoration: "none", color: "inherit" }}>
       <span style={{ position: "relative", display: "block", aspectRatio: "9 / 16", overflow: "hidden", background: "#111" }}>
         <img src={thumbOf(reel)} alt="" loading="lazy" decoding="async"
           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
@@ -4117,6 +4178,8 @@ function WorkGridPage({ view = "project" }) {
           <p style={{ fontFamily: F, fontSize: 16, color: C.gray, margin: "0 0 24px 0", maxWidth: 560 }}>{TOTAL_REELS} videos · {fmtPlays(TOTAL_PLAYS)} plays.</p>
           <WorkViewSwitch view={view} />
         </FadeIn>
+        {/* Nov 29 2026: Miles's five picks with write-ups (the Set List) moved from
+            the bottom of #/work to the top (fix list #3, recruiter call). */}
         <FadeIn delay={0.08}>
           <h2 className="serif-h chap-h" style={{ margin: "0 0 32px" }}>Featured Work</h2>
           <RoleCardGrid key={view} view={view} />
@@ -4346,7 +4409,25 @@ function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tig
 // eyebrow, so the categories survive without a grid. Case text, where one is
 // on file, follows the strip. `swipe` belongs to the page: one strip open at a
 // time is one <video> on the route.
-function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror = false }) {
+function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror = false, start = 0, focused = false }) {
+  // Thumbnail landing (Nov 30 2026): the focused campaign's title lands just
+  // under the nav once its layout settles, its carousel on the clicked video.
+  const secRef = useRef(null);
+  useEffect(() => {
+    if (!focused || !secRef.current) return;
+    // Nov 30 2026, Miles's screenshot ("it should be this"): the year label,
+    // title, carousel and the Expand / Instagram / feed buttons all in view.
+    // On a short screen the buttons stay in view and the top crops first.
+    const go = () => {
+      const sec = secRef.current; if (!sec) return;
+      const y0 = window.scrollY, top = sec.getBoundingClientRect().top + y0 - 84 - 44;
+      const btn = [...sec.querySelectorAll("button, a")].find(x => /^Expand$/.test(x.textContent.trim()));
+      const end = btn ? btn.getBoundingClientRect().bottom + y0 + 20 : top;
+      const y = end - top > window.innerHeight - 84 ? Math.max(top, end - window.innerHeight) : top;
+      window.scrollTo({ top: y, behavior: "instant" });
+    };
+    go(); const t = setTimeout(go, 350); return () => clearTimeout(t);
+  }, [focused]);
   const headOf = new Map();
   let cur = null;
   ev.reels.forEach((r, n) => { if (ev.heads && ev.heads[n]) cur = ev.heads[n]; headOf.set(r, cur); });
@@ -4357,7 +4438,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
   };
   const credits = creditLinesOf(ev);
   return (
-    <section style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
+    <section ref={secRef} style={{ margin: tight ? "22px 0 0" : "64px 0 0" }}>
       <h2 className="serif-h" style={{ fontSize: "clamp(30px, 4.4vw, 56px)", textTransform: "uppercase", lineHeight: 1.04, margin: "0 0 10px" }}>{ev.title || ev.event}</h2>
       {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
       {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
@@ -4368,7 +4449,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
         <p key={line} style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "3px 0 0", lineHeight: 1.45 }}>{line}</p>
       ))}
       <div style={{ marginTop: 8 }}>
-        <SwipeStrip reels={ev.reels} accent={(TL_CAT[BUCKET_OF[ev.event]] || TL_CAT["Event Coverage"]).accent} swipe={swipe} onSwipe={onSwipe} centered
+        <SwipeStrip reels={ev.reels} accent={(TL_CAT[CHAPTER_OF[ev.homeEvent || ev.event]] || TL_CAT[CH_EC]).accent} swipe={swipe} onSwipe={onSwipe} centered start={start}
           eyebrowOf={r => headOf.get(r)}
           bylineOf={r => {
             const role = roleOf(r);
@@ -4402,8 +4483,16 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
   );
 }
 
-function BucketPage({ bucket }) {
+function BucketPage({ bucket, focus = null }) {
   const b = shelfStats().find(x => x.name === bucket);
+  // #/work/<chapter>/at/<case>: first non-mirror campaign holding that video.
+  let focusSi = -1, focusIdx = 0;
+  if (b && focus) b.playlists.some((ev, si) => {
+    if (b.mirror || ev.mirror) return false;
+    const n = ev.reels.findIndex(r => slugify(r.title) === focus);
+    if (n < 0) return false;
+    focusSi = si; focusIdx = n; return true;
+  });
   // One open video for the WHOLE page = one <video> mounted, ever.
   const [openKey, setOpenKey] = useState(null);
   useEffect(() => { setOpenKey(null); }, [bucket]);
@@ -4441,7 +4530,8 @@ function BucketPage({ bucket }) {
             {/* Nov 29 2026, his ask: every chapter's projects swipe left and
                 right (the Event Coverage strip), so a franchise like YAWA no
                 longer stacks down the page. */}
-            <EventStripSection ev={ev} chSlug={b.slug} tight={!!head} mirror={b.mirror || !!ev.mirror}
+            <EventStripSection key={si === focusSi ? `at:${focus}` : "strip"} ev={ev} chSlug={b.slug} tight={!!head} mirror={b.mirror || !!ev.mirror}
+              start={si === focusSi ? focusIdx : 0} focused={si === focusSi}
               swipe={openKey === `strip:${si}`}
               onSwipe={(v) => setOpenKey(cur => (v ? `strip:${si}` : (cur === `strip:${si}` ? null : cur)))} />
           </Fragment>
@@ -4608,12 +4698,12 @@ export default function Portfolio() {
   // back to the single page, a plain #anchor has to be re-applied by hand — the
   // browser already tried to scroll before the sections mounted.
   useEffect(() => {
-    if (route.kind !== "home") { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); return; }
+    if (route.kind !== "home") { if (!route.focus) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); return; }
     const h = window.location.hash;
     if (!h || h.length < 2 || h.startsWith("#/")) return;
     const el = document.getElementById(h.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView());
-  }, [route.kind, route.bucket, route.slug]);
+  }, [route.kind, route.bucket, route.slug, route.focus]);
   // One tab title per page route (web checks Aug 22 + Sep 4, review Sep 23 §4).
   // Oct 11 2026: a #/case/<slug> tab carries that video's own title (verbatim
   // from the data) and a feed door names its door; everything else unchanged.
@@ -4897,9 +4987,9 @@ export default function Portfolio() {
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>
         {/* ===== #/work — category grid ===== */}
         {/* Work page (design + phone checks, Sep 22 2026): the four category doors first, the Set List under them. */}
-        {route.kind === "work" && (<><WorkGridPage key={route.view || "project"} view={route.view} /><SetList /></>)}
+        {route.kind === "work" && <WorkGridPage key={route.view || "project"} view={route.view} />}{/* Set List removed Nov 30 2026 (Miles: "i think we should take out the setlist") */}
         {/* ===== #/work/<bucket> — the bucket's own page ===== */}
-        {route.kind === "bucket" && <BucketPage bucket={route.bucket} />}
+        {route.kind === "bucket" && <BucketPage bucket={route.bucket} focus={route.focus} />}
         {/* ===== #/case/<slug> — one video's own page (Tyler build, Nov 20 2026) ===== */}
         {route.kind === "case" && <CasePage slug={route.slug} />}
         {/* ===== #/work/<chapter>/watch/<slug> — that chapter's swipe feed ===== */}
@@ -4938,7 +5028,7 @@ export default function Portfolio() {
                 <p style={{ margin: 0 }}>I also host, present, and work in front of the camera.</p>
                 <p style={{ margin: 0 }}>I studied Marketing and Music at UC.</p>
                 <p style={{ margin: 0 }}>The music background shows up in how I think about rhythm, pacing, and storytelling.</p>
-                <p style={{ margin: 0 }}>And yeah, I'm also a <a href={(() => { const e = portfolio.findIndex(x => x.event === "Miles Music Media"); return e !== -1 && portfolio[e].reels[0] ? caseHref(portfolio[e].reels[0]) : "#/work"; })()}
+                <p style={{ margin: 0 }}>And yeah, I'm also a <a href={(() => { const e = portfolio.findIndex(x => x.event === "Miles Music Media"); return e !== -1 && portfolio[e].reels[0] ? reelHref(portfolio[e].reels[0]) : "#/work"; })()}
                   style={{ color: C.mint, textDecoration: "none", borderBottom: `1px solid ${alpha(C.mint, 33)}`, cursor: "pointer" }}
                   onMouseEnter={ev => ev.target.style.borderBottomColor = C.mint}
                   onMouseLeave={ev => ev.target.style.borderBottomColor = alpha(C.mint, 33)}
@@ -4992,12 +5082,8 @@ export default function Portfolio() {
           </FadeIn>
         </section>
 
-        {/* ===== HERO ROW — the playing cards, twin marquees under About ===== */}
-        <section className="m-herorow" style={{ padding: "12px clamp(24px, 5vw, 80px) 28px" }}>
-          <FadeIn>
-            <HeroRow />
-          </FadeIn>
-        </section>
+        {/* Hero row removed Nov 29 2026 (fix list #6, Miles: "yes i think we are deleting thay"):
+            it repeated the opening wall's most-played reels. The fun row stays. */}
 
         {/* "What I'm Working On Now" removed Sep 22 2026 (Miles). */}
 
