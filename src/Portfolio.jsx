@@ -2814,11 +2814,13 @@ function IntroFlipWall() {
   const [on, setOn] = useState(INTRO2_WILL_PLAY);
   const [out, setOut] = useState(false);
   const cvsRef = useRef(null);
+  const skipRef = useRef(() => {});
   useEffect(() => {
     if (!on) return;
     try { sessionStorage.setItem("intro2Seen", "1"); } catch { /* private mode: plays again next visit */ }
     let dead = false, started = false, raf = 0;
     const finish = () => { if (!dead) { dead = true; setOut(true); } };
+    skipRef.current = finish;
     const evs = ["pointerdown", "wheel", "keydown", "touchmove"];
     evs.forEach(e => window.addEventListener(e, finish, { passive: true }));
     document.documentElement.style.overflow = "hidden";
@@ -2876,7 +2878,7 @@ function IntroFlipWall() {
   }, [out]);
   if (!on) return null;
   return (
-    <div className={"i2" + (out ? " i2-out" : "")} aria-hidden="true">
+    <div className={"i2" + (out ? " i2-out" : "")}>
       <style>{`
         .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;overflow:hidden;transition:transform .55s cubic-bezier(.7,0,.2,1);will-change:transform}
         .i2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#F5C518;opacity:0}
@@ -2884,6 +2886,11 @@ function IntroFlipWall() {
         .i2-out::after{opacity:1}
         .i2-c{position:absolute;inset:0;width:100%;height:100%;display:block}
         .i2-rm{display:none}
+        .i2-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,10,.55);color:#fff;font-family:${F};font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;animation:i2skip .3s ease .4s forwards;transition:background .15s,border-color .15s}
+        .i2-skip:hover,.i2-skip:focus-visible{background:rgba(255,255,255,.14);border-color:#fff;outline:none}
+        .i2-out .i2-skip{display:none}
+        @keyframes i2skip{to{opacity:1}}
+        @media (max-width:640px){.i2-skip{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;padding:0 16px}}
         @media (prefers-reduced-motion: reduce){
           .i2{transition:opacity .45s ease}
           .i2-out{transform:none;opacity:0}
@@ -2892,8 +2899,9 @@ function IntroFlipWall() {
           @keyframes i2rm{from{opacity:0}to{opacity:1}}
         }
       `}</style>
-      <canvas ref={cvsRef} className="i2-c" />
-      <div className="i2-rm">Miles<br />Spearman</div>
+      <canvas ref={cvsRef} className="i2-c" aria-hidden="true" />
+      <div className="i2-rm" aria-hidden="true">Miles<br />Spearman</div>
+      <button type="button" className="i2-skip" onClick={() => skipRef.current()} aria-label="Skip intro">Skip intro <span aria-hidden="true">→</span></button>
     </div>
   );
 }
