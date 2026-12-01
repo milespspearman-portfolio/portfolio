@@ -3901,15 +3901,16 @@ const FEED_CSS = `
   .fd-stage { height: min(100%, calc((100vw - 8px) * 16 / 9)); }
 }
 @media (hover: none) { .fd-k { display: none; } }
+.fd-choose .work-switch { margin: 0 0 24px; }
 `;
 
-function FeedPage({ door }) {
-  const doors = feedDoors();
+function FeedPage({ door, view = "project" }) {
+  const doors = view === "role" ? feedRoleDoors() : feedDoors();
   const d = doors.find(x => x.id === door);
   return (
     <>
       <style>{FEED_CSS}</style>
-      {d ? <FeedRun key={d.id} door={d} doors={doors} /> : <FeedChooser doors={doors} />}
+      {d ? <FeedRun key={`${view}:${d.id}`} door={d} doors={doors} /> : <FeedChooser key={view} doors={doors} view={view} />}
     </>
   );
 }
@@ -3931,6 +3932,30 @@ const chapterDoor = (bucket, slug) => {
   const plays = items.reduce((s, x) => s + playsNum(x.reel.plays), 0);
   return { id: `ch-${g.slug}`, label: g.name, hue, items, count: items.length, plays, setPlays: plays, back: `#/work/${g.slug}` };
 };
+// Nov 30 2026, Miles: "organizes my work for the feed section the same way where I can push
+// the little dial and it will switch from By Project / By Role". By project = the five doors
+// above, untouched. By role (#/feed/by-role) = the Work page's four role chapters
+// (ROLE_CHAPTERS), each a door holding every video in that chapter, in chapter order.
+const ROLE_DOOR_HUES = { "Creative Direction": ROLE_TAB_COLORS.Directed, "Production": ROLE_TAB_COLORS.Produced, "Shot / Videography": ROLE_TAB_COLORS["Concept/Script"], [SHELF_EDITS]: ROLE_TAB_COLORS.Edited };
+// Openers dealt like the five doors: a door whose first video already opens an earlier
+// door starts on its next one (the run wraps, so every video stays in it).
+let _feedRoleDoors = null;
+const feedRoleDoors = () => {
+  if (_feedRoleDoors) return _feedRoleDoors;
+  const openers = new Set();
+  return (_feedRoleDoors = ROLE_CHAPTER_NAMES
+    .map(name => {
+      const d = chapterDoor(name, "");
+      if (!d || !d.items.length) return null;
+      const at = Math.max(0, d.items.findIndex(x => !openers.has(reelKey(x.reel))));
+      const items = [...d.items.slice(at), ...d.items.slice(0, at)];
+      openers.add(reelKey(items[0].reel));
+      const id = d.id.replace(/^ch-/, "");
+      return { ...d, items, id, hue: ROLE_DOOR_HUES[name] || d.hue, href: `#/feed/by-role/${id}`, back: "#/feed/by-role" };
+    })
+    .filter(Boolean));
+};
+const doorHref = (d) => d.href || `#/feed/${d.id}`;
 function ChapterFeedPage({ bucket, slug }) {
   const door = chapterDoor(bucket, slug);
   if (!door || !door.items.length) return <WorkGridPage />;
@@ -3998,12 +4023,12 @@ function CasePage({ slug }) {
 const markFromChooser = () => { try { sessionStorage.fdFromChooser = "1"; } catch (e) { /* storage off: Back uses #/feed */ } };
 
 // #/feed: the five doors, each on its real opener frame. Keys 1 to 5 open them.
-function FeedChooser({ doors }) {
+function FeedChooser({ doors, view = "project" }) {
   useEffect(() => {
     const key = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) return;
       const k = Number(e.key);
-      if (k >= 1 && k <= doors.length) { markFromChooser(); window.location.hash = `#/feed/${doors[k - 1].id}`; }
+      if (k >= 1 && k <= doors.length) { markFromChooser(); window.location.hash = doorHref(doors[k - 1]); }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -4012,10 +4037,11 @@ function FeedChooser({ doors }) {
     <section className="fd-choose">
       <h1>Choose your algorithm</h1>
       <p className="fd-sub">Social Producer @Adobe | San Francisco</p>
+      <WorkViewSwitch view={view} base="#/feed" label="Sort the feed" />
       <ul className="fd-doors">
         {doors.map((d, i) => (
           <li key={d.id}>
-            <a className="fd-door" href={`#/feed/${d.id}`} aria-keyshortcuts={String(i + 1)} onClick={markFromChooser}>
+            <a className="fd-door" href={doorHref(d)} aria-keyshortcuts={String(i + 1)} onClick={markFromChooser}>
               <span className="fd-fr">
                 {d.items[0] && <img src={thumbOf(d.items[0].reel)} alt="" decoding="async" />}
                 <span className="fd-k" aria-hidden="true">{i + 1}</span>
@@ -4267,7 +4293,7 @@ function FeedEnd({ door, doors }) {
         <ul className="fd-od">
           {doors.filter(o => o.id !== door.id).map(o => (
             <li key={o.id}>
-              <a href={`#/feed/${o.id}`}>
+              <a href={doorHref(o)}>
                 <span className="fd-fr">{o.items[0] && <img src={thumbOf(o.items[0].reel)} alt="" loading="lazy" decoding="async" />}</span>
                 <span className="fd-hue" style={{ background: o.hue }} />
                 <span className="fd-l">{o.label}</span>
@@ -4355,8 +4381,9 @@ const routeFromHash = () => {
   if (legacyHash(h)) return { kind: "work", bucket: null };
   if (/^#\/timeline\/?$/.test(h)) return { kind: "timeline", bucket: null };
   // #/feed is the chooser, #/feed/<door-id> opens that door (an unknown id shows the chooser).
-  const fd = h.match(/^#\/feed(?:\/([^\/?#]+))?\/?$/);
-  if (fd) return { kind: "feed", bucket: null, door: fd[1] ? fd[1].toLowerCase() : null };
+  // #/feed/by-role(/<role-slug>) = the By role chooser and its doors (Nov 30 2026).
+  const fd = h.match(/^#\/feed(\/by-role)?(?:\/([^\/?#]+))?\/?$/);
+  if (fd) return { kind: "feed", bucket: null, view: fd[1] ? "role" : "project", door: fd[2] ? fd[2].toLowerCase() : null };
   const c = h.match(/^#\/case\/(.+?)\/?$/);
   if (c && CASE_INDEX[c[1].toLowerCase()]) return { kind: "case", bucket: null, slug: c[1].toLowerCase() };
   const at = h.match(/^#\/work\/([^\/?#]+)\/at\/([^\/?#]+)\/?$/);
@@ -4621,10 +4648,11 @@ function ChapterRow({ tiles }) {
 
 // The By project · By role switch (Nov 29 2026, C-58). By project stays the
 // default; By role lives at #/work/by-role so Back and shared links keep it.
-function WorkViewSwitch({ view }) {
+// Nov 30 2026: the Feed uses it too (base "#/feed").
+function WorkViewSwitch({ view, base = "#/work", label = "Sort work" }) {
   return (
-    <div className="work-switch" role="tablist" aria-label="Sort work">
-      {[["project", "By project", "#/work"], ["role", "By role", "#/work/by-role"]].map(([id, label, href]) => (
+    <div className="work-switch" role="tablist" aria-label={label}>
+      {[["project", "By project", base], ["role", "By role", `${base}/by-role`]].map(([id, label, href]) => (
         <a key={id} href={href} role="tab" aria-selected={view === id} className={view === id ? "on" : ""}>{label}</a>
       ))}
     </div>
@@ -5176,7 +5204,7 @@ export default function Portfolio() {
   useEffect(() => {
     let name = (route.kind === "bucket" || route.kind === "chapterfeed") ? route.bucket : ({ work: "Work", timeline: "Timeline", feed: "Feed" })[route.kind];
     if (route.kind === "case") { const hit = CASE_INDEX[route.slug]; if (hit) name = portfolio[hit.e].reels[hit.r].title; }
-    if (route.kind === "feed" && route.door) { const d = feedDoors().find(x => x.id === route.door); if (d) name = `${d.label} Feed`; }
+    if (route.kind === "feed" && route.door) { const d = (route.view === "role" ? feedRoleDoors() : feedDoors()).find(x => x.id === route.door); if (d) name = `${d.label} Feed`; }
     if (!name) return;
     const old = document.title; document.title = `${name} | Miles Spearman`;
     return () => { document.title = old; };
@@ -5460,7 +5488,7 @@ export default function Portfolio() {
         {route.kind === "chapterfeed" && <ChapterFeedPage bucket={route.bucket} slug={route.slug} />}
         {/* ===== #/timeline — the career timeline as its own page ===== */}
         {route.kind === "timeline" && <CareerTimeline />}
-        {route.kind === "feed" && <FeedPage door={route.door} />}
+        {route.kind === "feed" && <FeedPage door={route.door} view={route.view} />}
 
         {/* ===== Default route: the single-page site, unchanged ===== */}
         {route.kind === "home" && (<>
