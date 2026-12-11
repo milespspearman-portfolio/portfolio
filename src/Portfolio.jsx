@@ -1507,7 +1507,9 @@ const SECTION_NOTES = { "San Jose Semaphore": "Standalone, not part of a campaig
 // from '25 MAX London". Each is its own campaign again, under its own name. The
 // merge machinery stays, empty, in case a merge is wanted later.
 const SECTION_MERGE = {};
-const SECTION_TITLES = {};
+const SECTION_TITLES = {
+  "Brand Partnerships": "Adobe × Partners", // Dec 11 2026, Miles approved the rename (display only; the key stays)
+};
 // Row order inside a section, top to bottom. head null = loose rows, no header.
 // Each pattern is a substring of a reel title; a row takes the first match.
 const SECTION_GROUPS = {
