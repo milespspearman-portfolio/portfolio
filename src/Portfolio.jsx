@@ -826,11 +826,11 @@ const CASE_TEXTS = {
   // is his ordering, so it stays. The merge is what makes his closer read as one
   // deliberate result beat instead of a stray addendum.
   // TO TAKE HIS STRICT VERSION: split paragraph 4 after "@adobeacrobat."
+  // Dec 11 2026: Miles's own three lines (master list C-56), verbatim, replace the Aug block.
   "’25 Summit Vegas": [
-    "One-off influencer posts do not scale, so Adobe's flagship events needed a repeatable hosted format instead of a new idea every show.",
-    "The Acrobat Escape Room was a real escape room built on the Summit 2025 show floor, solved on camera with AI Assistant doing the code-cracking.",
-    "I pitched the concept, wrote the script and hosted it, one of nine posts shipped across a three-day show with T13 on production.",
-    "The Escape Room reel reached 2.6M plays on @adobeacrobat. This started a franchise that continued for all future events including MAX London and the Summits after.",
+    "One-off influencer posts don't scale, so I concepted a repeatable hosted sizzle format for Adobe's flagship events.",
+    "Summit 2025 was a hosted run: I pitched the concepts, wrote the scripts, and hosted on camera.",
+    "Created 9 posts over a 3 day event, published between March 20 and April 2, including a Ken Jeong interview and the Acrobat Escape Room at 2.6M plays.",
   ],
   // RE-SPLIT Aug 10 per the same spec, §D3 — and this one is his strict instinct
   // EXACTLY: five ideas, five paragraphs, no merge. Where his rule was right the
