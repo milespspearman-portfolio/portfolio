@@ -3618,6 +3618,13 @@ function TLExpand({ reels, cat, onMinimize }) {
 // header matrix uses for off. The selected chip takes the full lit styling —
 // hue text, hue fill, hue border — identical to a lit matrix chip, so the same
 // word is the same colour everywhere on the site.
+// Dec 11 2026, Miles: "i thought we had a section that was Shot". Timeline-only
+// sixth chip; the role matrix on cards keeps its five. Lit by the same rule as the
+// Shot / Videography role chapter (his role line says shot or shooter).
+const TL_SHOT = "Shot";
+const TL_SHOT_HUE = "#3CC8C8";
+const TL_FILTER_TABS = [...ROLE_TABS.slice(0, 3), TL_SHOT, ...ROLE_TABS.slice(3)];
+const tlShotLit = (ev) => /\bshot\b|\bshooter\b/i.test(EVENT_ROLES[ev.event] || "") || ev.reels.some(r => /\bshot\b|\bshooter\b/i.test(roleLineOf(r)));
 function TLRoleFilter({ value, onPick }) {
   const base = { fontFamily: F, fontSize: 12.5, fontWeight: 700, lineHeight: 1, borderRadius: 100, padding: "11px 14px", minHeight: 40, cursor: "pointer", whiteSpace: "nowrap", transition: "color 0.2s, background 0.2s, border-color 0.2s" };
   return (
@@ -3625,8 +3632,8 @@ function TLRoleFilter({ value, onPick }) {
       style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "0 0 26px" }}>
       <button type="button" aria-pressed={value === null} onClick={() => onPick(null)}
         style={{ ...base, color: value === null ? C.white : "rgba(var(--c-ink-rgb),0.45)", background: value === null ? "rgba(var(--c-ink-rgb),0.08)" : "transparent", border: `1px solid ${value === null ? "rgba(var(--c-ink-rgb),0.22)" : C.border}` }}>All</button>
-      {ROLE_TABS.map(tab => {
-        const hue = ROLE_TAB_COLORS[tab];
+      {TL_FILTER_TABS.map(tab => {
+        const hue = tab === TL_SHOT ? TL_SHOT_HUE : ROLE_TAB_COLORS[tab];
         const on = value === tab;
         const idle = value === null; // nothing selected: every chip shows its hue
         return (
@@ -3678,7 +3685,7 @@ function CareerTimeline() {
   // ===== FILTER MODEL (Aug 10 2026) =====
   // One predicate, read in four places (the nodes, the year headers, the year
   // stat lines, the spine hue) so they can never disagree about what is showing.
-  const nodeLit = (ev) => role === null || !!(TL_NODE_ROLES[ev.idx] || [])[ROLE_TABS.indexOf(role)];
+  const nodeLit = (ev) => role === null || (role === TL_SHOT ? tlShotLit(ev) : !!(TL_NODE_ROLES[ev.idx] || [])[ROLE_TABS.indexOf(role)]);
   const shown = timelineNodes.filter(nodeLit);
   // A year header survives only if that year still has a node under it. Which
   // node OWNS the header is recomputed over the surviving list, so the header
@@ -3700,7 +3707,7 @@ function CareerTimeline() {
   // change to the color of the label for example 'Hosted'". Mint is the default
   // (no filter), and mint keeps meaning "playing / press this" everywhere else,
   // so it only ever appears here when nothing is filtered.
-  const spineHue = role === null ? C.mint : (ROLE_TAB_COLORS[role] || C.mint);
+  const spineHue = role === null ? C.mint : role === TL_SHOT ? TL_SHOT_HUE : (ROLE_TAB_COLORS[role] || C.mint);
 
   // A node that is open when the filter changes under it would collapse with a
   // playing <video> sealed inside. Close it instead.
