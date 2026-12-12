@@ -235,7 +235,7 @@ const EVENT_ROLES = {
   "Brand Partnerships": "Producer, with the in-house team",
   "Adobe × NFL": "Producer, in partnership with the NFL",
   "Adobe MAX Product Demos": "Producer, Creative Director, Coach",
-  "’25 MAX Customer Stories": "Producer, Creative Director, Coach",
+  "’25 MAX Customer Stories": "Producer, Creative Director, Shooter, Coach", // Dec 21 2026: "I concepted, shot (had support with a couple freelancers), and directed these."
   // Sep 22 2026, Miles on The College Tour segment: "hosted and creative".
   "The College Tour": "Host", // Oct 11 2026, his words: "for The College Tour I was just the host" (was "Host, Creative Director")
   "Miles.Spearman": "Brainstormed, Researched, Shot, Scripted, Edited & Posted: 1-Person Production",
@@ -513,6 +513,7 @@ const REEL_TAGS = {
   // ’25 MAX Customer Stories
   "’25 MAX Customer Story: Intuit": "P, D",
   "’25 MAX Customer Story: Wyndham Hotels": "P, D",
+  "’25 MAX Customer Story: Red Hat": "P, D", // Dec 11 2026, his words on all three: "I produced and directed these and coached the speakers."
   // Photoshop Archives
   "’26 PS Archives: Russell Brown x Matthew Richmond (Podcast)": "P, D",
   "’26 PS Archives: The Power of Small Tools": "P, D",
@@ -639,7 +640,7 @@ const EVENT_BRANDS = {
   "Brand Partnerships": "Adobe × NWSL · Marvel · Golden State Warriors · Photoshop",
   "Adobe × NFL": "Official Creativity Partner",
   "Adobe MAX Product Demos": "Adobe GenStudio · Exec Thought Leadership",
-  "’25 MAX Customer Stories": "Adobe × Intuit · Wyndham Hotels & Resorts",
+  "’25 MAX Customer Stories": "Adobe × Intuit · Red Hat · Wyndham Hotels & Resorts",
 };
 const EVENT_PARTNERS = {
   "’24 MAX Miami": "T13",
@@ -922,6 +923,10 @@ const portfolio = [
       { title: "’25 Summit: Hosted Event Recap", sub: "@adobe · 417 likes · Mar 28, 2025", plays: "72K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2025/Adobe-Summit-2025/Adobe-Summit-Event-Recap_3.28.25.mp4", postUrl: "https://www.instagram.com/p/DHwsrpri58C/" },
       { title: "’25 Summit: Ken Jeong Interview", sub: "@adobe · 249 likes · Mar 31, 2025", plays: "66K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2025/Adobe-Summit-2025/Celebrity-Interview-Game_3.31.25.mp4", postUrl: "https://www.instagram.com/p/DH4N4rztmXU/" },
       { title: "’25 Summit: Escalator ‘Hot’ Takes", sub: "@adobe · 245 likes · Apr 2, 2025", plays: "51K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2025/Adobe-Summit-2025/Summit-Hot-Takes_4.2.25.mp4", postUrl: "https://www.instagram.com/p/DH9hfTmBvr-/" },
+      // Dec 11 2026, Miles (right after sending this post): "ADD THIS TO MY PORTFOLIO". Adobe's LinkedIn post of Mar 13, 2025.
+      // His role on file: he is the one on the bike, nothing else, so the line says only that and the row carries no role tag.
+      // Watch-only (no video file on his Mac). Last in the strip so the section still opens on a video that plays here.
+      { title: "’25 Summit: Road to Summit", sub: "LinkedIn · 210 reactions · Mar 13, 2025", plays: "", role: "On camera", thumb: "/thumbs/2025/Adobe-Summit-2025/Road-to-Summit_3.13.25.jpg", postUrl: "https://www.linkedin.com/posts/adobe_adobesummit-activity-7305981246034063361-Yn06" },
     ],
   },
   {
@@ -1193,8 +1198,11 @@ const portfolio = [
   {
     event: "’25 MAX Customer Stories",
     reels: [
-      { title: "’25 MAX Customer Story: Intuit", sub: "LinkedIn · 26 reactions · Dec 8, 2025", plays: "", role: "Produced, creatively directed & coached", mp4: "/reels/2025/GenStudio-Customer-Stories/Intuit-Audrey-Timpe.mp4", postUrl: "https://www.linkedin.com/posts/intuits-audrey-timpe-shares-how-ai-has-become-ugcPost-7403901188343328768-lISN" },
-      { title: "’25 MAX Customer Story: Wyndham Hotels", sub: "LinkedIn · 148 reactions · Jan 21, 2026", plays: "", role: "Produced, creatively directed & coached", mp4: "/reels/2026/GenStudio-Customer-Stories/Wyndham-Marissa-Yoss.mp4", postUrl: "https://www.linkedin.com/posts/adobe-for-business_everything-good-comes-from-real-human-insight-activity-7419788674906759168-W8Fk" },
+      { title: "’25 MAX Customer Story: Intuit", sub: "LinkedIn · 26 reactions · Dec 8, 2025", plays: "", role: "Concepted, shot, produced, creatively directed & coached", mp4: "/reels/2025/GenStudio-Customer-Stories/Intuit-Audrey-Timpe.mp4", postUrl: "https://www.linkedin.com/posts/intuits-audrey-timpe-shares-how-ai-has-become-ugcPost-7403901188343328768-lISN" },
+      { title: "’25 MAX Customer Story: Wyndham Hotels", sub: "LinkedIn · 148 reactions · Jan 21, 2026", plays: "", role: "Concepted, shot, produced, creatively directed & coached", mp4: "/reels/2026/GenStudio-Customer-Stories/Wyndham-Marissa-Yoss.mp4", postUrl: "https://www.linkedin.com/posts/adobe-for-business_everything-good-comes-from-real-human-insight-activity-7419788674906759168-W8Fk" },
+      // Dec 11 2026, Miles: "the customer stories ones need to be added." Red Hat is the third one (Adobe for Business, Dec 9, 2025).
+      // Watch-only (no video file on his Mac), so it sits after the two that play here.
+      { title: "’25 MAX Customer Story: Red Hat", sub: "LinkedIn · 9 reactions · Dec 9, 2025", plays: "", role: "Concepted, shot, produced, creatively directed & coached", thumb: "/thumbs/2025/GenStudio-Customer-Stories/Red-Hat-Monty-Hood.jpg", postUrl: "https://www.linkedin.com/posts/adobe-for-business_red-hats-monty-hood-describes-how-marketing-activity-7404248477309976576-2d2m" },
     ],
   },
   {
@@ -1725,6 +1733,19 @@ const subgroupOf = (chapter, sec) =>
   chapter === CH_EC ? String(eventYear(sec))
   : chapter === CH_CAMPAIGNS ? SUBGROUP_OF[sec.event] || null
   : null;
+// Dec 11 2026, Miles: "the customer stories are not showing up anymore on my portfolio,
+// I need to show ase those they were at my MAX 2025", then "the one i added to my email
+// and the customer stories ones need to be added." Nothing was deleted: LinkedIn posts
+// carry no play count, so the plays sort dropped both sections (the customer stories, and
+// the exec thought leadership videos inside Adobe MAX Product Demos) to the foot of the
+// chapter page and kept them out of the #/work tiles. A section named here leads its
+// chapter page, in this order; the rest keep the plays sort. The first one also puts its
+// first two videos on the chapter's first two #/work tiles.
+const SECTION_LEAD = { "In-House Productions": ["’25 MAX Customer Stories", "Adobe MAX Product Demos"] };
+const leadRank = (chapter, event) => { const l = SECTION_LEAD[chapter] || [], i = l.indexOf(event); return i < 0 ? l.length : i; };
+{
+  for (const [ch, list] of Object.entries(SECTION_LEAD)) for (const e of list) if (CHAPTER_OF[e] !== ch) throw new Error(`SECTION_LEAD: "${e}" is not a playlist in "${ch}".`);
+}
 let _shelfStats = null;
 const shelfStats = () => {
   if (_shelfStats) return _shelfStats;
@@ -1771,6 +1792,7 @@ const shelfStats = () => {
     if (!mirror && name === CH_EC) playlists = [...playlists].sort((a, b) => eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && ord) playlists = [...playlists].sort((a, b) => oi(a) - oi(b) || seasonRank(a) - seasonRank(b) || eventYear(b) - eventYear(a) || firstPost(b) - firstPost(a));
     else if (!mirror && name !== "Off the Clock") playlists = [...playlists].sort((a, b) => b.totalPlays - a.totalPlays);
+    if (SECTION_LEAD[name]) playlists = [...playlists].sort((a, b) => leadRank(name, a.event) - leadRank(name, b.event));
     if (!mirror) playlists = playlists.map(p => ({ ...p, subgroup: subgroupOf(name, p) }));
     // Nov 27 2026, Miles: "hosting own chapter its goign to merge just because the manorith of my hosting is events".
     // The hosted events already sit here by year; his other two hosting groups follow with his
@@ -4802,7 +4824,10 @@ const workChapters = (view = "project") => {
   const pick = (g) => {
     const tiles = [];
     const all = g.playlists.filter(ev => g.mirror || !ev.mirror).flatMap(ev => ev.reels);
-    for (const r of [...all].sort((a, b) => pinFirst(a, b) || playsNum(b.plays) - playsNum(a.plays))) {
+    // Dec 11 2026: the chapter's first lead section (SECTION_LEAD) puts its first two videos on the first two tiles.
+    const leadEv = g.playlists.find(ev => ev.event === (SECTION_LEAD[g.name] || [])[0]);
+    const lead = new Set(leadEv ? leadEv.reels.slice(0, 2) : []);
+    for (const r of [...all].sort((a, b) => (lead.has(b) - lead.has(a)) || pinFirst(a, b) || playsNum(b.plays) - playsNum(a.plays))) {
       if (tiles.length >= 4) break;
       // Pinned reels always lead the Shot / Videography row, even when a project row shows them too.
       if (seen.has(reelKey(r)) && !(g.name === SHELF_SHOT && isPinned(r))) continue;
