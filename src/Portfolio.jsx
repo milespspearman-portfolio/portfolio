@@ -984,7 +984,6 @@ const portfolio = [
       // (sole). Be You per his Dec 9 correction ("is Be You, not Coolest Job"). FLAG: no season is named anywhere, so it
       // joins Season 3 by default; this playlist's role line and crew credits come from the other three, so he checks both.
       // Likes, date and plays read from Instagram via Apify, Dec 17 2026.
-      { title: "Gabi Wickman Employee Spotlight", sub: "@adobe · 441 likes · Nov 18, 2026", plays: "38.9K", mp4: "/reels/2026/Evergreen-Producing/Be-You-Gabi-Wickman_11.18.26.mp4", postUrl: "https://www.instagram.com/reel/Df5HEZQK9vz/" },
     ],
   },
   {
@@ -1061,7 +1060,6 @@ const portfolio = [
     event: "’26 MAX Miami",
     reels: [
       { title: "’26 MAX: Exec Hot Takes with Stacy Martinet", sub: "@adobe · 369 likes · Nov 11, 2026", plays: "36.3K", mp4: "/reels/2026/MAX-2026/Exec-Hot-Takes-Stacy-Martinet_11.11.26.mp4", postUrl: "https://www.instagram.com/reel/Dfnge_wSjvw/" },
-      { title: "’26 MAX: Firefly AI Assistant", sub: "@adobefirefly · 41.2K likes · Nov 11, 2026", plays: "389.6K", mp4: "/reels/2026/MAX-2026/The-Update-Desk-Firefly-AI-Assistant_11.11.26.mp4", postUrl: "https://www.instagram.com/reel/DfmpWmlhYtA/" },
       { title: "’26 MAX: Drex Lee’s Firefly Creator Card", sub: "@firefly.creators · 112.3K likes · Nov 12, 2026", plays: "1M", mp4: "/reels/2026/MAX-2026/Drex-Lee-Creator-Card_11.12.26.mp4", postUrl: "https://www.instagram.com/reel/DfpoLmujPXj/" },
       { title: "’26 MAX: Terry Crews, Courtroom Sketch Artist", sub: "@adobe · 3.9K likes · Nov 13, 2026", plays: "176.7K", mp4: "/reels/2026/MAX-2026/Terry-Crews-Artist-Tips_11.13.26.mp4", postUrl: "https://www.instagram.com/reel/Dfsw9Elp522/" },
       { title: "’26 MAX: Lilliana Vazquez and Gigi Robinson", sub: "@adobeexpress · 408 likes · Nov 13, 2026", plays: "942.2K", mp4: "/reels/2026/MAX-2026/Lilliana-Vazquez-Gigi-Robinson_11.13.26.mp4", postUrl: "https://www.instagram.com/reel/DfsNVSlDDN9/" },
