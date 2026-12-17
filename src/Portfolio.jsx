@@ -245,6 +245,15 @@ const EVENT_ROLES = {
   "’26 Adobe For All": "Shot, edited, and creative directed",
   // Nov 4 2026, his words: "I was producer on YAWA credit, You Asked We Answered Creative Cloud Series."
   "You Asked We Answered Creative Cloud Series": "Producer",
+  // ===== FY26 additions (Dec 17 2026, branch fy26-additions-2026-12-17, not pushed) =====
+  // Source for every line: the FY26 Social Production Tracker (the Workfront export), Producer(s) column,
+  // unless a line quotes him. FLAGGED for his glance before push.
+  "’26 MAX Miami": "Producer", // tracker names Miles as producer on all five MAX rows; Miami from the Drex Lee caption ("#AdobeMAX in Miami")
+  // Dec 15 2026 deck ruling: The Brief S2 is "co-produced with Tyler" everywhere. Tracker Producer(s): Miles + Tyler Liebentritt.
+  "The Brief: Season 2": "Co-producer",
+  // Dec 9 2026, his words in chat (fy26-promotion-deck docs/Portfolio_Update_Handoff.md §4): "creative and producer".
+  "Adobe × Parsons": "Creative and producer",
+  "Convert to Layers": "Producer", // tracker Producer(s): Jayson Oertel, Miles, MacKenzie Moring on every row
 };
 // What a playlist was FOR, in one line — the goal, not the job. Sits directly
 // under the role line in the playlist header, small and gray, the same quiet
@@ -421,6 +430,57 @@ const REEL_TAGS = {
   "’26 YAWA: Design Align Tools": "P",
   "’26 YAWA: Premiere Pro Effects & Transitions": "P",
   "’26 YAWA: After Effects 3D Depth": "P",
+  // ===== FY26 additions (Dec 17 2026) =====
+  // P only: the tracker's Producer(s) column (his Dec 9 words for Parsons) is the whole claim.
+  // No D, E or H on any of these until he tags them himself.
+  // ’26 NAB Vegas
+  "’26 NAB: Meet Color Mode": "P",
+  "’26 NAB: Color Mode, Your First Look": "P",
+  "’26 NAB: Color Mode Release Carousel": "P",
+  "’26 NAB: Object Matte Release Carousel": "P",
+  // ’26 Summit
+  "’26 Summit: Teaser": "P",
+  // Employee Spotlights: Season 3
+  "Gabi Wickman Employee Spotlight": "P",
+  // ’26 MAX Miami
+  "’26 MAX: Exec Hot Takes with Stacy Martinet": "P",
+  "’26 MAX: Firefly AI Assistant": "P",
+  "’26 MAX: Drex Lee’s Firefly Creator Card": "P",
+  "’26 MAX: Terry Crews, Courtroom Sketch Artist": "P",
+  "’26 MAX: Lilliana Vazquez and Gigi Robinson": "P",
+  // The Brief: Season 2
+  "The Brief S2: Teaser": "P",
+  "The Brief S2: Aaron Mendoza": "P",
+  "The Brief S2: Mia Ghogho": "P",
+  "The Brief S2: Tati Kapaya": "P",
+  "The Brief S2: Samo Frais": "P",
+  "The Brief S2 Episode: Aaron Mendoza": "P",
+  "The Brief S2 Episode: Mia Ghogho": "P",
+  "The Brief S2 Episode: Tati Kapaya": "P",
+  "The Brief S2 Episode: Samo Frais": "P",
+  // Always-On
+  "Adobe Intern Summit 2026: Recap": "P",
+  "Adobe Intern Summit 2026: How to Land an Internship": "P",
+  "Vicky Vo: From Intern to Adobe Pro": "P",
+  "Adobe x Floss Editions Collection": "P",
+  // Adobe × Parsons
+  "Adobe × Parsons: #NotGenerated": "P",
+  "Adobe × Parsons: The Future of Creativity Is #NotGenerated": "P",
+  // Photoshop Archives
+  "’26 PS Archives: Russell Brown x Meredith Payne Stotzner": "P",
+  "’26 PS Archives: Wires and Cables Removal": "P",
+  "’26 PS Archives: This or That": "P",
+  "’26 PS Archives: Select Subject": "P",
+  "’26 PS Archives Episode: Meredith Payne Stotzner": "P",
+  "’26 PS Archives: Rich Tu, Student to Professor": "P",
+  "’26 PS Archives: Rich Tu Found His Rhythm": "P",
+  "’26 PS Archives: Rich Tu’s PSD Files": "P",
+  // Convert to Layers
+  "’26 Convert to Layers: Katrina Romulo": "P",
+  "’26 Convert to Layers: Making a Splash": "P",
+  "’26 Convert to Layers: Matchboxes": "P",
+  "’26 Convert to Layers: Made with Light": "P",
+  "’26 Convert to Layers Episode: Katrina Romulo": "P",
   // ’25 IBC Amsterdam
   "’25 IBC: Recap": "P, H",
   "’25 IBC: Favorite Premiere Transitions": "P, H",
@@ -618,6 +678,10 @@ const EVENT_CREDITS = {
   // sentence, so the ROLE is written the way the site writes roles and the words
   // are his ("shot and edited" -> "Shot & Edited"); flagged for his glance.
   "Photoshop Archives": ["Shot & Edited: T13"],
+  // Dec 17 2026 FY26 additions: Addison Interactive is already a locked name on this site ('25 MAX LA, '26 Summit).
+  // The tracker's External Production Partners column lists it on all five '26 MAX rows and on the Parsons rows.
+  "’26 MAX Miami": ["Agency: Addison Interactive"],
+  "Adobe × Parsons": ["Agency: Addison Interactive"],
   // The map's "Be You (series)" row — the site's public name for it is
   // Employee Spotlights (the codename stays private, Miles Jul 4).
   "Employee Spotlights: Season 1": ["Editor: Tim Forster", "Graphic Designer: Didima Arrieta Martinez"],
@@ -916,6 +980,11 @@ const portfolio = [
       { title: "Imran Idzqandar Employee Spotlight", sub: "@adobe · 449 likes · May 27, 2026", plays: "281K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2026/Evergreen-Producing/Be-You-Imran_5.27.26.mp4", postUrl: "https://www.instagram.com/p/DY2y6jbCesw/" },
       { title: "Russell Preston Brown Employee Spotlight", sub: "@adobe · 2.8K likes · May 4, 2026", plays: "143.2K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2026/Evergreen-Producing/Russell_5.4.26.mp4", postUrl: "https://www.instagram.com/p/DX7hTuSErBK/" },
       { title: "Em Siegel Employee Spotlight", sub: "@adobe · 337 likes · May 11, 2026", plays: "50.7K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2026/Evergreen-Producing/Be-You-Em-Siegel_5.11.26.mp4", postUrl: "https://www.instagram.com/p/DYNfjdwkYSU/" },
+      // Dec 17 2026 FY26 addition. Tracker row "FY26_Q4_Talent Marketing_Be You Series_Gabi Wickman", Producer(s): Miles
+      // (sole). Be You per his Dec 9 correction ("is Be You, not Coolest Job"). FLAG: no season is named anywhere, so it
+      // joins Season 3 by default; this playlist's role line and crew credits come from the other three, so he checks both.
+      // Likes, date and plays read from Instagram via Apify, Dec 17 2026.
+      { title: "Gabi Wickman Employee Spotlight", sub: "@adobe · 441 likes · Nov 18, 2026", plays: "38.9K", mp4: "/reels/2026/Evergreen-Producing/Be-You-Gabi-Wickman_11.18.26.mp4", postUrl: "https://www.instagram.com/reel/Df5HEZQK9vz/" },
     ],
   },
   {
@@ -929,6 +998,9 @@ const portfolio = [
       { title: "’26 Summit: Behind the Scenes of Sneaks", sub: "YouTube · May 29, 2026", plays: "152", role: "Produced & Coached", landscape: true, mp4: "/reels/2026/Summit-2026/BTS-Sneaks-2026.mp4", postUrl: "https://youtu.be/WIrwwJNthxc" },
       { title: "’26 Summit: Words of Wisdom with Iliza Shlesinger", sub: "YouTube · Apr 30, 2026", plays: "879", role: "Produced & Coached", landscape: true, mp4: "/reels/2026/Summit-2026/Words-of-Wisdom-Iliza.mp4", postUrl: "https://youtu.be/Yppr9COGl0o" },
       { title: "’26 Summit: Anil Chakravarthy Exec Interview", sub: "LinkedIn · Apr 17, 2026", plays: "", role: "Produced, creatively directed & coached", mp4: "/reels/2026/Summit-2026/Anil-Chakravarthy-Pre-Summit.mp4", postUrl: "https://www.linkedin.com/posts/adobe_adobe-summit-anil-chakravarthy-ugcPost-7451028793734926336-5JmJ" },
+      // Dec 17 2026 FY26 addition. Tracker row "FY26_Q2_Summit_Brand_Teaser Video", Producer(s): Miles (sole), published
+      // Apr 6 2026. Likes, date and plays read from Instagram via Apify, Dec 17 2026. Title DRAFT, flagged for his glance.
+      { title: "’26 Summit: Teaser", sub: "@adobe · 960 likes · Apr 6, 2026", plays: "36.3K", mp4: "/reels/2026/Summit-2026/Summit-Teaser_4.6.26.mp4", postUrl: "https://www.instagram.com/reel/DWzNGQCjVLk/" },
     ],
   },
   {
@@ -941,6 +1013,18 @@ const portfolio = [
       // YouTube's own thumbnail by URL and opens there). Title verbatim from YouTube's oEmbed;
       // plays read from the watch page (viewCount 199,186, Oct 11 2026).
       { title: "’26 NAB: what’s going on with @AdobeVideo at #NAB2026?", sub: "YouTube · Apr 19, 2026", plays: "199.2K", landscape: true, thumb: "https://i.ytimg.com/vi/YyvrjaG2kBw/maxresdefault.jpg", postUrl: "https://www.youtube.com/watch?v=YyvrjaG2kBw" },
+      // ===== Dec 17 2026 FY26 additions (Color Mode and Object Matte launch, Apr 15 2026) =====
+      // Tracker rows "ColorModeKeynote_Social Cutdown" and "ColorModeKeynote_Longform" (Producer(s): Jayson Oertel, Miles;
+      // the Longform row's Live Links cell is the YouTube URL below). FLAG: the tracker files these under Video CPro, not
+      // NAB; they sit here because they are the Color Mode launch the NAB rows above cover.
+      // Likes, dates and plays read from Instagram and YouTube via Apify, Dec 17 2026. Titles DRAFT from each post.
+      { title: "’26 NAB: Meet Color Mode", sub: "@adobevideo · 4.2K likes · Apr 15, 2026", plays: "927.5K", mp4: "/reels/2026/NAB-2026/Meet-Color-Mode_4.15.26.mp4", postUrl: "https://www.instagram.com/reel/DXJ7L-oDes5/" },
+      { title: "’26 NAB: Color Mode, Your First Look", sub: "YouTube · Apr 15, 2026", plays: "89.1K", landscape: true, runtime: "9:34", thumb: "/thumbs/2026/NAB-2026/Color-Mode-First-Look-YT.jpg", postUrl: "https://www.youtube.com/watch?v=a1JVlRYOZAQ" },
+      // Tracker rows "NAB_Release_Color Mode Carousel" and "NAB_Release_Object Matte Carousel" (Producer(s): Jayson Oertel,
+      // Madeleine Jones, Miles). Instagram video carousels, so no play count (N/A, the carousel rule). The mp4 is the
+      // same carousel as posted to YouTube Shorts (eBSGHjgmlZw, WoYngQ9qHMw, both in the tracker's Live Links), 4:5 on a 9:16 frame.
+      { title: "’26 NAB: Color Mode Release Carousel", sub: "@adobevideo · 1.6K likes · Apr 15, 2026", plays: "", mp4: "/reels/2026/NAB-2026/Color-Mode-Release-Carousel_4.15.26.mp4", postUrl: "https://www.instagram.com/p/DXJ3cFajyB-/" },
+      { title: "’26 NAB: Object Matte Release Carousel", sub: "@adobevideo · 219 likes · Apr 15, 2026", plays: "", mp4: "/reels/2026/NAB-2026/Object-Matte-Release-Carousel_4.15.26.mp4", postUrl: "https://www.instagram.com/p/DXKc62QiZ8c/" },
     ],
   },
   {
@@ -960,6 +1044,50 @@ const portfolio = [
     reels: [
       { title: "’26 Adobe For All: Trevor Noah", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Trevor-Noah-AFA_9.21.26.mp4", postUrl: "https://f.io/poqjN3_T" },
       { title: "’26 Adobe For All: Alysa Liu", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Alysa-Liu-AFA_9.21.26.mp4", postUrl: "https://f.io/Uid2nbTl" },
+    ],
+  },
+  {
+    // ===== Dec 17 2026 FY26 addition: Adobe MAX 2026 (branch fy26-additions-2026-12-17, not pushed) =====
+    // Every row is a tracker row whose Producer(s) cell names Miles (FY26 Social Production Tracker, Workfront export):
+    //   Exec Hot Takes  "FY26_Q3_MAX_Brand_The Update_The Floor_Exec Hot Takes AI_Sta…"   Miles (sole)      Nov 11
+    //   Firefly AI      "FY26_Q3_MAX_Creator_The Update_The Desk_Firefly_Release Agen…"   Jayson, Miles     Nov 11
+    //   Drex Lee        "FY26_Q3_MAX_Creator_The Update_The Floor_Firefly_Creator Car…"  Tyler, Miles, MacKenzie
+    //   Terry Crews     "FY26_Q3_MAX_Brand_The Floor_Sneaks Terry"                         MacKenzie, Miles  Nov 13
+    //   Lilliana/Gigi   "FY26_Q3_MAX_BPros_The Update_The Floor_Express_Liliana Reel_…"   Tyler, Miles      Nov 13
+    // FLAG: the Firefly AI Assistant post is matched to its tracker row by date, product and set (The Desk); the row
+    // carries no link. The Lilliana Vazquez reel is the B-Pro piece; his Dec 9 words for that series are "director and
+    // producer", but the row credits producer only, so the line stays Producer until he says otherwise.
+    // Likes, dates and plays read from Instagram via Apify, Dec 17 2026. Titles DRAFT from each caption.
+    event: "’26 MAX Miami",
+    reels: [
+      { title: "’26 MAX: Exec Hot Takes with Stacy Martinet", sub: "@adobe · 369 likes · Nov 11, 2026", plays: "36.3K", mp4: "/reels/2026/MAX-2026/Exec-Hot-Takes-Stacy-Martinet_11.11.26.mp4", postUrl: "https://www.instagram.com/reel/Dfnge_wSjvw/" },
+      { title: "’26 MAX: Firefly AI Assistant", sub: "@adobefirefly · 41.2K likes · Nov 11, 2026", plays: "389.6K", mp4: "/reels/2026/MAX-2026/The-Update-Desk-Firefly-AI-Assistant_11.11.26.mp4", postUrl: "https://www.instagram.com/reel/DfmpWmlhYtA/" },
+      { title: "’26 MAX: Drex Lee’s Firefly Creator Card", sub: "@firefly.creators · 112.3K likes · Nov 12, 2026", plays: "1M", mp4: "/reels/2026/MAX-2026/Drex-Lee-Creator-Card_11.12.26.mp4", postUrl: "https://www.instagram.com/reel/DfpoLmujPXj/" },
+      { title: "’26 MAX: Terry Crews, Courtroom Sketch Artist", sub: "@adobe · 3.9K likes · Nov 13, 2026", plays: "176.7K", mp4: "/reels/2026/MAX-2026/Terry-Crews-Artist-Tips_11.13.26.mp4", postUrl: "https://www.instagram.com/reel/Dfsw9Elp522/" },
+      { title: "’26 MAX: Lilliana Vazquez and Gigi Robinson", sub: "@adobeexpress · 408 likes · Nov 13, 2026", plays: "942.2K", mp4: "/reels/2026/MAX-2026/Lilliana-Vazquez-Gigi-Robinson_11.13.26.mp4", postUrl: "https://www.instagram.com/reel/DfsNVSlDDN9/" },
+    ],
+  },
+  {
+    // ===== Dec 17 2026 FY26 addition: The Brief, Season 2 =====
+    // Tracker rows "FY26_Q2_Creative Cloud_CPro_The Brief CC Value_…": 16x9 episodes, 9x16 cutdowns and the Season 2
+    // trailer, Producer(s) Miles + Tyler Liebentritt on every one (the Shuji episode was cancelled). Role line per the Dec 15
+    // deck ruling, "co-produced with Tyler". The four Instagram cuts are on @adobecreativecloud; Samo's own partner post
+    // (@samofrais, DfDRulQh_tg, 924K plays) is left off as a duplicate of the Samo cut, FLAGGED for him.
+    // The YouTube rows are the full episodes, watch-only like the PS Archives episodes, with covers cut from each episode
+    // (the YouTube thumbnails are title cards; his rule, "it should highlight a person"). The teaser's 798.8K views are
+    // likely paid; FLAGGED (paid views are fine for his deck, the site has not ruled).
+    // Likes, dates and plays read from Instagram and YouTube via Apify, Dec 17 2026. Episode names from YouTube titles.
+    event: "The Brief: Season 2",
+    reels: [
+      { title: "The Brief S2: Aaron Mendoza", sub: "@adobecreativecloud · 745 likes · Oct 7, 2026", plays: "503.5K", mp4: "/reels/2026/The-Brief-S2/Aaron-Mendoza_10.7.26.mp4", postUrl: "https://www.instagram.com/reel/DeMl0Bkga13/" },
+      { title: "The Brief S2: Mia Ghogho", sub: "@adobecreativecloud · 1.2K likes · Oct 14, 2026", plays: "344.2K", mp4: "/reels/2026/The-Brief-S2/Mia-Ghogho_10.14.26.mp4", postUrl: "https://www.instagram.com/reel/DeexSsQkinY/" },
+      { title: "The Brief S2: Tati Kapaya", sub: "@adobecreativecloud · 383 likes · Oct 21, 2026", plays: "223.6K", mp4: "/reels/2026/The-Brief-S2/Tati-Kapaya_10.21.26.mp4", postUrl: "https://www.instagram.com/reel/DewsEndjaov/" },
+      { title: "The Brief S2: Samo Frais", sub: "@adobecreativecloud · 389 likes · Oct 28, 2026", plays: "288.4K", mp4: "/reels/2026/The-Brief-S2/Samo-Frais_10.28.26.mp4", postUrl: "https://www.instagram.com/reel/DfC1NkhgrAi/" },
+      { title: "The Brief S2: Teaser", sub: "YouTube · Oct 6, 2026", plays: "798.8K", landscape: true, runtime: "0:17", thumb: "/thumbs/2026/The-Brief-S2/The-Brief-S2-Teaser-YT.jpg", postUrl: "https://www.youtube.com/watch?v=w3OSdbS7qdg" },
+      { title: "The Brief S2 Episode: Aaron Mendoza", sub: "YouTube · Oct 7, 2026", plays: "150K", landscape: true, runtime: "3:10", thumb: "/thumbs/2026/The-Brief-S2/Aaron-Mendoza-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=GxQrJUNPMMs" },
+      { title: "The Brief S2 Episode: Mia Ghogho", sub: "YouTube · Oct 14, 2026", plays: "86.9K", landscape: true, runtime: "3:06", thumb: "/thumbs/2026/The-Brief-S2/Mia-Ghogho-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=T7WFFz5CzZs" },
+      { title: "The Brief S2 Episode: Tati Kapaya", sub: "YouTube · Oct 21, 2026", plays: "23.3K", landscape: true, runtime: "2:57", thumb: "/thumbs/2026/The-Brief-S2/Tati-Kapaya-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=StE4rqYpXy8" },
+      { title: "The Brief S2 Episode: Samo Frais", sub: "YouTube · Oct 28, 2026", plays: "4.2K", landscape: true, runtime: "2:27", thumb: "/thumbs/2026/The-Brief-S2/Samo-Frais-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=j2mFYlWiIJY" },
     ],
   },
   {
@@ -1012,6 +1140,16 @@ const portfolio = [
       { title: "Creative Cloud for Students Black Friday Discount", sub: "@adobe · 439 likes · Nov 30, 2024", plays: "831.3K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2024/Employee-and-Always-On/Students-Black-Friday-Discount_11.30.24.mp4", postUrl: "https://www.instagram.com/p/DDAM0ZNCvo2/" },
       { title: "Firefly Interview Demo", sub: "@adobevideo · 979 likes · Sep 12, 2024", plays: "728.4K", mp4: "~/Downloads/Claude/miles-portfolio-reels/2024/Employee-and-Always-On/Firefly-Interview-Demo_9.12.24.mp4", postUrl: "https://www.instagram.com/p/C_0rxmZPxif/" },
       { title: "Intern Day Creative Cloud", sub: "@adobecreativecloud · 201 likes · Jul 31, 2025", plays: "28.1K", mp4: "/reels/2025/Evergreen-Producing/Intern-Day-Creative-Cloud_7.31.25.mp4", postUrl: "https://www.instagram.com/reel/DMyLF09uG1i/" },
+      // ===== Dec 17 2026 FY26 additions =====
+      // Tracker rows "FY26_Q3_Talent Marketing_Intern Day Event Recap", "…_How to Land an Internship" and "…_From Intern to
+      // Adobe Pro" (Producer(s): Miles, MacKenzie Moring); "FY26_Q2_Brand_Always On_Store_Floss Editions Collection_Hero
+      // Video" (Producer(s): Miles, sole; production company Black Math, his Dec 9 words). The Vicky Vo story also runs on
+      // YouTube (hPiACe3h8sk, Nov 20); same video, so one row. Likes, dates and plays read from Instagram via Apify,
+      // Dec 17 2026. Titles DRAFT from each caption.
+      { title: "Adobe Intern Summit 2026: Recap", sub: "@adobe · 428 likes · Aug 4, 2026", plays: "23.8K", mp4: "/reels/2026/Evergreen-Producing/Intern-Summit-Recap_8.4.26.mp4", postUrl: "https://www.instagram.com/reel/DboLvohEl1h/" },
+      { title: "Adobe Intern Summit 2026: How to Land an Internship", sub: "@adobe · 639 likes · Aug 12, 2026", plays: "30K", mp4: "/reels/2026/Evergreen-Producing/Intern-Summit-5-Tips_8.12.26.mp4", postUrl: "https://www.instagram.com/reel/Db8UwYzAVkY/" },
+      { title: "Vicky Vo: From Intern to Adobe Pro", sub: "@adobe · 312 likes · Aug 17, 2026", plays: "28.1K", mp4: "/reels/2026/Evergreen-Producing/Vicky-Vo-Intern-to-Pro_8.17.26.mp4", postUrl: "https://www.instagram.com/reel/DcJqJJ8CTjv/" },
+      { title: "Adobe x Floss Editions Collection", sub: "@adobe · 464 likes · Sep 16, 2026", plays: "23.3K", mp4: "/reels/2026/Evergreen-Producing/Floss-Editions-Collection_9.16.26.mp4", postUrl: "https://www.instagram.com/reel/DdWeK3bFcB3/" },
     ],
   },
   {
@@ -1028,6 +1166,18 @@ const portfolio = [
     reels: [
       { title: "NFL x Adobe: Behind the Lens (LCC)", sub: "@adobe · 108 likes · Jun 8, 2026", plays: "484.9K", landscape: true, mp4: "/reels/2026/Made-to-Create/Behind-the-Lens-NFL-LCC.mp4", postUrl: "https://youtu.be/emLfQR3DPME" },
       { title: "NFL x Adobe: Season Opener Kickoff", sub: "@adobe · 1.3K likes · Sep 5, 2025", plays: "", mp4: "/reels/2025/NFL-Kickoff/NFL-Season-Opener-Carousel.mp4", postUrl: "https://www.instagram.com/p/DOPM4FmkpE_/" },
+    ],
+  },
+  {
+    // ===== Dec 17 2026 FY26 addition: Adobe × Parsons #NotGenerated =====
+    // Role in his Dec 9 words, "creative and producer" (the tracker rows "FY26_Q1_Brand_Parsons × Adobe Partnership_…"
+    // list Jayson Oertel only; his deck notes the tracker gap). Posted Jul 23 2026 on Instagram and YouTube the same day
+    // (the tracker files it in Q1; it was delayed, his Dec 17 words: "parsons was delayed"). Likes, dates and plays read
+    // via Apify, Dec 17 2026. YouTube title verbatim; the Instagram title is a DRAFT.
+    event: "Adobe × Parsons",
+    reels: [
+      { title: "Adobe × Parsons: #NotGenerated", sub: "@adobe · 314 likes · Jul 23, 2026", plays: "31K", mp4: "/reels/2026/Brand-Partnerships/Parsons-NotGenerated_7.23.26.mp4", postUrl: "https://www.instagram.com/reel/DbJkkrMDvbd/" },
+      { title: "Adobe × Parsons: The Future of Creativity Is #NotGenerated", sub: "YouTube · Jul 23, 2026", plays: "1.7K", landscape: true, runtime: "6:02", thumb: "/thumbs/2026/Brand-Partnerships/Parsons-NotGenerated-Longform-YT.jpg", postUrl: "https://www.youtube.com/watch?v=RjUESeyt6U4" },
     ],
   },
   {
@@ -1086,6 +1236,35 @@ const portfolio = [
       { title: "’25 PS Archives Episode: Jeff Schewe", sub: "YouTube · May 29, 2025", plays: "5.1K", landscape: true, runtime: "36:49", thumb: "/thumbs/2025/Photoshop-Archives/PS-Archives-Ep-Jeff-Schewe.jpg", postUrl: "https://www.youtube.com/watch?v=wQmtF3J0L2I" },
       { title: "’25 PS Archives Episode: Michael Shainblum", sub: "YouTube · Feb 27, 2025", plays: "3.2K", landscape: true, runtime: "29:08", thumb: "/thumbs/2025/Photoshop-Archives/PS-Archives-Ep-Michael-Shainblum.jpg", postUrl: "https://www.youtube.com/watch?v=13GWPb-c2Ec" },
       { title: "’25 PS Archives Episode: Joel Grimes", sub: "YouTube · Feb 19, 2025", plays: "5.6K", landscape: true, runtime: "28:41", thumb: "/thumbs/2025/Photoshop-Archives/PS-Archives-Ep-Joel-Grimes.jpg", postUrl: "https://www.youtube.com/watch?v=Q6xZoFSdEnw" },
+      // ===== Dec 17 2026 FY26 additions: the Aug 2026 Product run and the Sep 2026 Rich Tu run =====
+      // Tracker rows "FY26_Q3_Photoshop_CPro_Photoshop Archives Product_…" (16x9 Long, trailer, 9x16 cutdowns, Reel01) and
+      // the Rich Tu rows (IG Reel 01/02 both point to DdjqQMKDj1k; Reel 03; Hero), T13 on every one (the playlist credit
+      // above), Producer(s) naming Miles on every one. The episode is the 16x9 Long row (YouTube, Aug 17), watch-only with
+      // a cover cut from the episode. Likes, dates and plays read from Instagram and YouTube via Apify, Dec 17 2026.
+      // Titles DRAFT from each caption, flagged for his glance.
+      { title: "’26 PS Archives: Russell Brown x Meredith Payne Stotzner", sub: "@photoshop · 514 likes · Aug 17, 2026", plays: "375.7K", mp4: "/reels/2026/Photoshop-Archives/Russell-Brown-Meredith-Payne-Stotzner-Trailer_8.17.26.mp4", postUrl: "https://www.instagram.com/reel/DcJU8HAAoss/" },
+      { title: "’26 PS Archives: Wires and Cables Removal", sub: "@photoshop · 1.7K likes · Aug 18, 2026", plays: "500.3K", mp4: "/reels/2026/Photoshop-Archives/Wires-and-Cables-Removal_8.18.26.mp4", postUrl: "https://www.instagram.com/reel/DcMDzgDivqt/" },
+      { title: "’26 PS Archives: This or That", sub: "@photoshop · 8.2K likes · Aug 19, 2026", plays: "1.9M", mp4: "/reels/2026/Photoshop-Archives/This-or-That_8.19.26.mp4", postUrl: "https://www.instagram.com/reel/DcOdeHSjomW/" },
+      { title: "’26 PS Archives: Select Subject", sub: "@photoshop · 383 likes · Aug 20, 2026", plays: "84.1K", mp4: "/reels/2026/Photoshop-Archives/Select-Subject_8.20.26.mp4", postUrl: "https://www.instagram.com/reel/DcPGJmZAtM8/" },
+      { title: "’26 PS Archives Episode: Meredith Payne Stotzner", sub: "YouTube · Aug 17, 2026", plays: "2.4K", landscape: true, runtime: "20:39", thumb: "/thumbs/2026/Photoshop-Archives/Photoshop-Selections-Meredith-Payne-Stotzner-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=EEQYA_lHckY" },
+      { title: "’26 PS Archives: Rich Tu, Student to Professor", sub: "@photoshop · 876 likes · Sep 21, 2026", plays: "549.1K", mp4: "/reels/2026/Photoshop-Archives/Rich-Tu-Student-to-Professor_9.21.26.mp4", postUrl: "https://www.instagram.com/reel/DdjqQMKDj1k/" },
+      { title: "’26 PS Archives: Rich Tu Found His Rhythm", sub: "@photoshop · 556 likes · Sep 23, 2026", plays: "184.1K", mp4: "/reels/2026/Photoshop-Archives/Rich-Tu-Found-His-Rhythm_9.23.26.mp4", postUrl: "https://www.instagram.com/reel/DdofgZeglzI/" },
+      { title: "’26 PS Archives: Rich Tu’s PSD Files", sub: "@photoshop · 3.8K likes · Sep 24, 2026", plays: "733.3K", mp4: "/reels/2026/Photoshop-Archives/Rich-Tu-Episode_9.24.26.mp4", postUrl: "https://www.instagram.com/reel/DdrBJL4gZwg/" },
+    ],
+  },
+  {
+    // ===== Dec 17 2026 FY26 addition: Photoshop, Convert to Layers with Katrina Romulo =====
+    // Tracker rows "FY26_Q3_Photoshop_CPro_Convert to Layers_Katrina Romulo_…" (16x9 Hero Episode, whose Live Links cell is
+    // the YouTube URL below, and four 9x16 cutdowns), Producer(s): Jayson Oertel, Miles, MacKenzie Moring; no outside
+    // partner listed. Its own series, so its own playlist. Likes, dates and plays read from Instagram and YouTube via
+    // Apify, Dec 17 2026. Titles DRAFT from each caption; the episode title is YouTube's, shortened.
+    event: "Convert to Layers",
+    reels: [
+      { title: "’26 Convert to Layers: Katrina Romulo", sub: "@photoshop · 2K likes · Oct 8, 2026", plays: "134.7K", mp4: "/reels/2026/Convert-to-Layers/Katrina-Romulo-Trailer_10.8.26.mp4", postUrl: "https://www.instagram.com/reel/DePjzsViYLi/" },
+      { title: "’26 Convert to Layers: Making a Splash", sub: "@photoshop · 859 likes · Oct 13, 2026", plays: "115.3K", mp4: "/reels/2026/Convert-to-Layers/Katrina-Romulo-Making-a-Splash_10.13.26.mp4", postUrl: "https://www.instagram.com/reel/DecBPfpAfVq/" },
+      { title: "’26 Convert to Layers: Matchboxes", sub: "@photoshop · 1.3K likes · Oct 15, 2026", plays: "71.5K", mp4: "/reels/2026/Convert-to-Layers/Katrina-Romulo-Matchboxes_10.15.26.mp4", postUrl: "https://www.instagram.com/reel/Defz2CGIE0W/" },
+      { title: "’26 Convert to Layers: Made with Light", sub: "@photoshop · 481 likes · Oct 19, 2026", plays: "77K", mp4: "/reels/2026/Convert-to-Layers/Katrina-Romulo-Light_10.19.26.mp4", postUrl: "https://www.instagram.com/reel/Depvr1jCr5q/" },
+      { title: "’26 Convert to Layers Episode: Katrina Romulo", sub: "YouTube · Oct 8, 2026", plays: "7.1K", landscape: true, runtime: "3:01", thumb: "/thumbs/2026/Convert-to-Layers/Katrina-Romulo-Episode-YT.jpg", postUrl: "https://www.youtube.com/watch?v=xxMeF7hhKrY" },
     ],
   },
   // ——— Personal / Off the Clock ———
@@ -1170,6 +1349,12 @@ const BUCKET_OF = {
   // (Intern Day lives in Always-On here), not the commercial trade-show runs. Default, his veto.
   "’26 Adobe For All": "In-House Production",
   "You Asked We Answered Creative Cloud Series": "In-House Production", // Nov 4 2026: the 12 YAWA pieces, Producer
+  // Dec 17 2026 FY26 additions (defaults, his veto): two in-house series.
+  "The Brief: Season 2": "In-House Production", "Convert to Layers": "In-House Production",
+  // Dec 17 2026: '26 MAX is an on-location event run, the same bucket as every other MAX.
+  "’26 MAX Miami": "Event Coverage",
+  // Dec 17 2026: a partnership, the same bucket as Adobe × NFL.
+  "Adobe × Parsons": "Brand Partnerships",
   // Brand Partnerships — the NWSL/O'Hara playlist plus the NFL partnership.
   // More reels land here later; the group grows, no placeholder rows.
   "Brand Partnerships": "Brand Partnerships", "Adobe × NFL": "Brand Partnerships",
@@ -1278,6 +1463,12 @@ const CHAPTER_OF = {
   "’26 Adobe For All": "In-House Productions",
   "Brand Partnerships": "In-House Productions",
   "Adobe × NFL": "In-House Productions",
+  // Dec 17 2026 FY26 additions (defaults, his veto): MAX with the other events, the two series with the campaigns,
+  // Parsons with the one-off productions beside Adobe × NFL.
+  "’26 MAX Miami": CH_EC,
+  "The Brief: Season 2": CH_CAMPAIGNS,
+  "Convert to Layers": CH_CAMPAIGNS,
+  "Adobe × Parsons": "In-House Productions",
   "Side Projects": "Brand Collabs",
   "The College Tour": "Brand Collabs",
   "Miles Music Media": "Off the Clock",
@@ -1483,8 +1674,11 @@ const sectionStats = (base, reels) => {
 // The site has Seasons 1 to 3 and the codename stays private (Miles Jul 4), so the
 // family label stays "Talent Spotlights". The hosting groups (hostedSections) carry
 // their own sub-groups onto Event Coverage / Hosting, after the years.
-const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["You Asked We Answered", "Talent Spotlights", "Coolest Job", "Photoshop Archives"] };
+// Dec 17 2026: The Brief and Convert to Layers added (The Brief first: his proudest production, per his deck notes).
+const SUBGROUP_ORDER = { [CH_CAMPAIGNS]: ["The Brief", "You Asked We Answered", "Talent Spotlights", "Coolest Job", "Photoshop Archives", "Convert to Layers"] };
 const SUBGROUP_OF = {
+  "The Brief: Season 2": "The Brief",
+  "Convert to Layers": "Convert to Layers",
   "Employee Spotlights: Season 1": "Talent Spotlights",
   "Employee Spotlights: Season 2": "Talent Spotlights",
   "Employee Spotlights: Season 3": "Talent Spotlights",
