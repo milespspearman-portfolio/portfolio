@@ -408,6 +408,7 @@ const REEL_TAGS = {
   "’26 NAB: Color Mode (OTG)": "D, P",
   "’26 NAB: what’s going on with @AdobeVideo at #NAB2026?": "P", // Oct 11 2026, his words: "NAB 26 title is producer"
   // You Asked We Answered Creative Cloud Series, Nov 4 2026, his words: "I was producer on YAWA credit"
+  "’26 YAWA: The Update at Adobe MAX": "P", // Dec 17 2026, his words: "make sure this is inside my portfolio if it isn't"
   "’26 YAWA: Creative Cloud SVG Import": "P",
   "’26 YAWA: Creative Cloud Enhanced Font Browser": "P",
   "’26 YAWA: Photoshop Selection Tools": "P",
@@ -974,6 +975,12 @@ const portfolio = [
     // TikTok links and plays are on the portfolio master list (C-54), not on screen.
     event: "You Asked We Answered Creative Cloud Series",
     reels: [
+      // Dec 17 2026, Miles, sharing the @adobecreativecloud MAX reel: "also that Yawa in november should be replaced
+      // with this https://www.instagram.com/share/IZJFHZZJ- / make sure this is inside my portfolio if it isn't".
+      // The YAWA team's MAX roundup (Nov 12 2026), credited Producer like the other twelve. Title from its own title
+      // card ("The Update / You Asked We Answered / at Adobe MAX"). Likes, date and plays read from Instagram via
+      // Apify, Dec 17 2026 (175,138 plays). Cover is Cyn Lagos on the MAX floor, his words: "no it should highlight a person".
+      { title: "’26 YAWA: The Update at Adobe MAX", sub: "@adobecreativecloud · 340 likes · Nov 12, 2026", plays: "175K", mp4: "/reels/2026/YAWA/MAX-The-Update.mp4", postUrl: "https://www.instagram.com/reel/Dfp6ys_FAf9/" },
       { title: "’26 YAWA: Creative Cloud SVG Import", sub: "@adobecreativecloud · 444 likes · Oct 2, 2026", plays: "172K", mp4: "/reels/2026/YAWA/CC-SVG-Import.mp4", postUrl: "https://www.instagram.com/reel/DeAhIuLDnsO/" },
       { title: "’26 YAWA: Creative Cloud Enhanced Font Browser", sub: "@adobecreativecloud · 235 likes · Sep 17, 2026", plays: "153K", mp4: "/reels/2026/YAWA/CC-Enhanced-Font-Browser.mp4", postUrl: "https://www.instagram.com/reel/DdZVmMJkdIi/" },
       { title: "’26 YAWA: Photoshop Selection Tools", sub: "@adobecreativecloud · 544 likes · Aug 25, 2026", plays: "227K", mp4: "/reels/2026/YAWA/PS-Selection-Tools.mp4", postUrl: "https://www.instagram.com/reel/DceiCIhABme/" },
