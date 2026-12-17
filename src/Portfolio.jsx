@@ -462,6 +462,7 @@ const REEL_TAGS = {
   "Adobe Intern Summit 2026: Recap": "P",
   "Adobe Intern Summit 2026: How to Land an Internship": "P",
   "Vicky Vo: From Intern to Adobe Pro": "P",
+  "Be You: Gabi Wickman": "P",
   "Adobe x Floss Editions Collection": "P",
   // Adobe × Parsons
   "Adobe × Parsons: #NotGenerated": "P",
@@ -1147,6 +1148,8 @@ const portfolio = [
       { title: "Adobe Intern Summit 2026: Recap", sub: "@adobe · 428 likes · Aug 4, 2026", plays: "23.8K", mp4: "/reels/2026/Evergreen-Producing/Intern-Summit-Recap_8.4.26.mp4", postUrl: "https://www.instagram.com/reel/DboLvohEl1h/" },
       { title: "Adobe Intern Summit 2026: How to Land an Internship", sub: "@adobe · 639 likes · Aug 12, 2026", plays: "30K", mp4: "/reels/2026/Evergreen-Producing/Intern-Summit-5-Tips_8.12.26.mp4", postUrl: "https://www.instagram.com/reel/Db8UwYzAVkY/" },
       { title: "Vicky Vo: From Intern to Adobe Pro", sub: "@adobe · 312 likes · Aug 17, 2026", plays: "28.1K", mp4: "/reels/2026/Evergreen-Producing/Vicky-Vo-Intern-to-Pro_8.17.26.mp4", postUrl: "https://www.instagram.com/reel/DcJqJJ8CTjv/" },
+      // Dec 17 2026 8:10 AM, Miles: "[Gabi] was creative and producer". Tagged P (the site has no creative code); Be You is his series.
+      { title: "Be You: Gabi Wickman", sub: "@adobe · 441 likes · Nov 18, 2026", plays: "38.9K", mp4: "/reels/2026/Evergreen-Producing/Be-You-Gabi-Wickman_11.18.26.mp4", postUrl: "https://www.instagram.com/reel/Df5HEZQK9vz/" },
       { title: "Adobe x Floss Editions Collection", sub: "@adobe · 464 likes · Sep 16, 2026", plays: "23.3K", mp4: "/reels/2026/Evergreen-Producing/Floss-Editions-Collection_9.16.26.mp4", postUrl: "https://www.instagram.com/reel/DdWeK3bFcB3/" },
     ],
   },
