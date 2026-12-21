@@ -1042,8 +1042,8 @@ const portfolio = [
     // transcoded to the site's 720p spec; each opens on its Frame.io review link.
     event: "’26 Adobe For All",
     reels: [
-      { title: "’26 Adobe For All: Trevor Noah", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Trevor-Noah-AFA_9.21.26.mp4", postUrl: "https://f.io/poqjN3_T" },
-      { title: "’26 Adobe For All: Alysa Liu", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Alysa-Liu-AFA_9.21.26.mp4", postUrl: "https://f.io/Uid2nbTl" },
+      { title: "’26 Adobe For All: Trevor Noah", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Trevor-Noah-AFA_9.21.26.mp4", postUrl: "https://f.io/poqjN3_T", pin: true },
+      { title: "’26 Adobe For All: Alysa Liu", sub: "Adobe For All · Sep 21, 2026", plays: "", role: "Shot, edited, and creative directed", landscape: true, mp4: "/reels/2026/AFA/Alysa-Liu-AFA_9.21.26.mp4", postUrl: "https://f.io/Uid2nbTl", pin: true },
     ],
   },
   {
