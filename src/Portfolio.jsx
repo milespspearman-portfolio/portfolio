@@ -127,7 +127,10 @@ const playsLabel = (r) => r.plays || "N/A";
 // Platform name from a reel's post URL — link labels say the real source.
 // Nov 1 2026: Frame.io review links (f.io short links) were falling through to
 // "Instagram"; they name their own host now.
-const platformOf = (r) => r.postUrl?.includes("linkedin.com") ? "LinkedIn" : (r.postUrl?.includes("youtu") ? "YouTube" : (r.postUrl?.includes("tiktok.com") ? "TikTok" : (/\/\/(f\.io|([^/]*\.)?frame\.io)\//.test(r.postUrl || "") ? "Frame.io" : "Instagram")));
+// Dec 29 2026: a photo post (photo: true) is looked at, not watched.
+const countLabel = (reels) => { const v = reels.filter(r => !r.photo).length, ph = reels.length - v; return [v && `${v} ${v === 1 ? "video" : "videos"}`, ph && `${ph} photo ${ph === 1 ? "set" : "sets"}`].filter(Boolean).join(" · "); };
+const seeVerb = (r) => r.photo ? "See the photos" : "Watch";
+const platformOf = (r) => r.postUrl?.includes("linkedin.com") ? "LinkedIn" : (r.postUrl?.includes("youtu") ? "YouTube" : (r.postUrl?.includes("tiktok.com") ? "TikTok" : (/\/\/(f\.io|([^/]*\.)?frame\.io)\//.test(r.postUrl || "") ? "Frame.io" : (/\/\/(x|twitter)\.com\//.test(r.postUrl || "") ? "X" : "Instagram"))));
 // Miles Jul 6: bare "@adobe" is vague now that LinkedIn/YouTube reels carry
 // source tags — IG handles get an explicit " IG" suffix at display time.
 // Data subs stay verbatim; likes/date parsing is untouched.
@@ -144,13 +147,13 @@ const fmtPlays = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+
 function WatchFrame({ reel, radius = 12, minH }) {
   return (
     <a href={reel.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
-      aria-label={`Watch ${reel.title} on ${platformOf(reel)}`}
+      aria-label={`${seeVerb(reel)}: ${reel.title} on ${platformOf(reel)}`}
       style={{ position: "relative", display: "block", width: "100%", aspectRatio: reel.landscape ? "16 / 9" : "9 / 16", minHeight: minH, borderRadius: radius, overflow: "hidden", background: "#000", textDecoration: "none" }}>
       {thumbOf(reel) && <img src={thumbOf(reel)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
       <span style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(10,10,10,0.15) 40%, rgba(10,10,10,0.82))" }} />
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 14, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "0 12px" }}>
         {reel.runtime && <span style={{ fontFamily: F, fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.82)" /* on media */, letterSpacing: 1.5, textTransform: "uppercase" }}>Full episode · {reel.runtime}</span>}
-        <span style={{ fontFamily: F, fontSize: 13, fontWeight: 700, color: C.bg, background: C.mint, padding: "9px 20px", borderRadius: 100, whiteSpace: "nowrap" }}>Watch on {platformOf(reel)} ↗</span>
+        <span style={{ fontFamily: F, fontSize: 13, fontWeight: 700, color: C.bg, background: C.mint, padding: "9px 20px", borderRadius: 100, whiteSpace: "nowrap" }}>{seeVerb(reel)} on {platformOf(reel)} ↗</span>
       </span>
     </a>
   );
@@ -236,6 +239,8 @@ const EVENT_ROLES = {
   "Adobe × NFL": "Producer, in partnership with the NFL",
   "Adobe MAX Product Demos": "Producer, Creative Director, Coach",
   "’25 MAX Customer Stories": "Producer, Creative Director, Shooter, Coach", // Dec 21 2026: "I concepted, shot (had support with a couple freelancers), and directed these."
+  "Eater": "Shooter", // Dec 29 2026: booked as the videographer; Eater cut the piece, so no edit credit
+  "Subtle Computing": "Camera Operator, Photographer", // Dec 29 2026: hired as the camera operator on the launch film; he sent the pop-up post as "photography"
   // Sep 22 2026, Miles on The College Tour segment: "hosted and creative".
   "The College Tour": "Host", // Oct 11 2026, his words: "for The College Tour I was just the host" (was "Host, Creative Director")
   "Miles.Spearman": "Brainstormed, Researched, Shot, Scripted, Edited & Posted: 1-Person Production",
@@ -1307,6 +1312,26 @@ const portfolio = [
     ],
   },
   {
+    // Dec 29 2026, Miles: "eater got posted i want to put that in there now". Posted by
+    // @eater_sf (collab @eater) Dec 28 2026; likes and plays read the next day.
+    event: "Eater",
+    reels: [
+      { title: "Eater SF: Best New Restaurant, Restaurant Naides", sub: "@eater_sf · 660 likes · Dec 28, 2026", plays: "34.6K", role: "Shot", mp4: "/reels/2026/Eater/Eater-SF-Restaurant-Naides_12.28.26.mp4", postUrl: "https://www.instagram.com/reel/DhfkifkBj3o/", pin: true },
+    ],
+  },
+  {
+    // Dec 29 2026, Miles: "I also should add subtle voice computing"; of the X post, "this is
+    // the one that went viral"; of the pop-up carousel, "photography". Counts read that day.
+    event: "Subtle Computing",
+    reels: [
+      { title: "Introducing Subtle Voicebuds", sub: "@TylerNChen on X · 4.6K likes · Dec 9, 2026", plays: "1.8M", role: "Shot", landscape: true, mp4: "/reels/2026/Subtle/Introducing-Voicebuds-X_12.9.26.mp4", postUrl: "https://x.com/TylerNChen/status/2130714493693112459", pin: true },
+      { title: "Introducing Subtle Voicebuds: Reel", sub: "@subtlecomputing · 168 likes · Dec 10, 2026", plays: "5.1K", role: "Shot", mp4: "/reels/2026/Subtle/Introducing-Voicebuds-Reel_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/DgyuJZvpbMJ/" },
+      { title: "Subtle Voicebuds: Viral on Tech Twitter", sub: "@savannah_subtle · 96 likes · Dec 9, 2026", plays: "3.9K", role: "Launch film footage", mp4: "/reels/2026/Subtle/Voicebuds-Are-Live_12.9.26.mp4", postUrl: "https://www.instagram.com/reel/DgwdkyHivXF/" },
+      { title: "Subtle Voicebuds Pop-Up: Invite", sub: "@savannah_subtle · 68 likes · Dec 10, 2026", plays: "4.8K", role: "Shot", mp4: "/reels/2026/Subtle/Voicebuds-Pop-Up-Invite_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/Dgy7V2uCu4b/" },
+      { title: "Subtle Voicebuds Pop-Up: Photos", sub: "@savannah_subtle · 63 likes · Dec 14, 2026", plays: "", role: "Photography", photo: true, thumb: "/thumbs/2026/Subtle/Launch-Party-Photos_12.14.26.jpg", postUrl: "https://www.instagram.com/p/Dg80caTmP0R/" },
+    ],
+  },
+  {
     // Sep 22 2026: UC's College Tour episode segment (YouTube, 3:50). Watch-only
     // row: official YouTube thumbnail, opens on YouTube. 1,152 views seen Sep 22.
     event: "The College Tour",
@@ -1371,6 +1396,8 @@ const BUCKET_OF = {
   "Side Projects": "Brand Partnerships",
   // Nov 7 2026: Miles, "Partnerships include The College Tour , Taco Bell"
   "The College Tour": "Brand Partnerships",
+  "Eater": "Brand Partnerships",
+  "Subtle Computing": "Brand Partnerships",
   // Off the Clock — unchanged
   "Miles Music Media": "Off the Clock", "Miles.Spearman": "Off the Clock", "Miles on YouTube": "Off the Clock",
 };
@@ -1480,6 +1507,8 @@ const CHAPTER_OF = {
   "Adobe × Parsons": "In-House Productions",
   "Side Projects": "Brand Collabs",
   "The College Tour": "Brand Collabs",
+  "Eater": "Brand Collabs",
+  "Subtle Computing": "Brand Collabs",
   "Miles Music Media": "Off the Clock",
   "Miles.Spearman": "Off the Clock",
   "Miles on YouTube": "Off the Clock",
@@ -2009,6 +2038,12 @@ const caseFromHash = () => { const m = window.location.hash.match(/^#\/case\/(.+
 // caption lines (verbatim, emoji/CTA trimmed) or Miles's own words; more land
 // with the Workfront ingest. A reel with no entry shows none. NEVER invent one.
 const REEL_DESCS = {
+  "Eater SF: Best New Restaurant, Restaurant Naides": "Restaurant Naides is Eater SF’s Best New Restaurant, part of the 2026 Eater Awards, presented by Capital One. Chef Patrick Gabon’s modern approach to Filipino food brings it to a new level, where each dish is translated through fine dining techniques imparting new dimension to each bite.",
+  "Introducing Subtle Voicebuds": "Introducing Subtle Voicebuds, the world's first buds for whispered voice input. Speak so quietly the person sitting next to you hears nothing, even when the room around you is massively louder.",
+  "Introducing Subtle Voicebuds: Reel": "Introducing Subtle Voicebuds, the world’s first buds for whispered voice input. Talk to your devices, without anyone overhearing.",
+  "Subtle Voicebuds: Viral on Tech Twitter": "We just went LIVE with Voicebuds. Thank you all so much for supporting our team.",
+  "Subtle Voicebuds Pop-Up: Invite": "If you love wearable tech & yummy treats, come check out our cafe pop-up this Saturday!",
+  "Subtle Voicebuds Pop-Up: Photos": "Subtle Voicebuds Pop-Up! My heart is so full from all the love and support. It was wonderful getting to see friends from all parts of life, and of course meet many new faces!",
   // Oct 6 2026: the Oct 1 commit (399dc58) put this caption in REEL_TAGS, where the tag row below it overwrote it. Moved here, verbatim.
   "’25 MAX: Project Trace Erase: Adobe Researcher Sneaks Interview": "In this video, Research Scientist Lingzhi Zhang takes you behind the scenes of the demo. His team is exploring powerful new ways to remove objects and reflections in a single click while keeping important details intact. The crowd's reaction says everything.",
   "Adobe x NWSL: 2025 Creator Club": "Say hello to the 2025 Creator Club, brought to you by Adobe and the NWSL. A love letter to the fans who bring the game to life, with Adobe Express templates to rep your team your way.",
@@ -2759,403 +2794,23 @@ const depthFor = (i) => 0.55 + ((i * 37) % 100) / 100; // 0.55 .. 1.55, pseudo-r
 // THE HEADLINE ACT — cursor-driven parallax on the wall (transform-only,
 // requestAnimationFrame-throttled, no layout thrash) + per-card magnet in HeroCard.
 // Touch / no-hover pointers skip the pointer effects entirely.
-// ===== INTRO #2 — Live Flip Wall (draft 4, Nov 30 2026) =====
-// One <canvas>, painted from a single gold-on-black thumbnail sheet
-// (public/intro2/sheet.jpg, 24 frames, ~0.36 MB). Big panels deal pages faster
-// and faster, with motion blur, while the camera levels out of a 30° tilt; a
-// slanted edge drains the wall to black while the 13 letters of his name land
-// one by one as split-flap tiles, each holding a piece of his work; they flip
-// to solid gold in a left-to-right wave with a small hop; the card then lifts
-// away like the last page. Black + gold only, name only.
-// Once per visit (?intro replays · ?intro=1.4 holds one frame for checking).
-// Tap / scroll / key skips. Reduced motion: the gold name fades in, nothing moves.
-// Brightness is capped (DIM / INK) so the fast page changes stay under the
-// WCAG 2.3.1 flash limits — an estimate made from the sheet, not a lab test.
-const INTRO2_FORCE = typeof window !== "undefined" && /[?&]intro\b/.test(window.location.search);
-const INTRO2_FREEZE = (() => {
-  if (typeof window === "undefined") return null;
-  const m = /[?&]intro=([\d.]+)/.exec(window.location.search);
-  return m ? parseFloat(m[1]) : null;
-})();
-const INTRO2_WILL_PLAY = (() => {
-  if (typeof window === "undefined") return false;
-  if (INTRO2_FORCE) return true;
-  try { return !sessionStorage.getItem("intro2Seen"); } catch { return true; }
-})();
-const INTRO2_SHEET = "/intro2/sheet.jpg";
-const INTRO2_END = 3.2, INTRO2_HIT = 2.2, INTRO2_OPEN = 0.68, INTRO2_DIM = 0.42, INTRO2_INK = 0.58;
+// ===== HOME HEADLINE (Nov 30 2026) =====
+// Dec 29 2026, Miles: the full-screen intro that played before Home (the wall of
+// gold video pages) is out: "looks tacky". The three-word headline animation stays
+// ("i like my animation of the three words"). "Creative" still draws from this sheet.
+const HEADLINE_SHEET = "/intro2/sheet.jpg";
 // Start the download with the page, not after React mounts.
-const INTRO2_IMG = INTRO2_WILL_PLAY && !_reduceMotion ? Object.assign(new Image(), { src: INTRO2_SHEET }) : null;
+if (typeof window !== "undefined" && !_reduceMotion) new Image().src = HEADLINE_SHEET;
 // Headline "Musician." — note onsets (swung eighths, 2:1), heights on the staff, valve taps.
 const I2_SWING = [0, 0.17, 0.255, 0.425, 0.51, 0.68, 0.765, 0.935, 1.02];
 const I2_PITCH = [-0.21, -0.105, -0.315, -0.21, -0.42, -0.315, -0.105, -0.21, 0];
 const I2_VALVE = { 2: 1.62, 4: 1.62, 3: 1.82 };
-
-// cubic-bezier(x1,y1,x2,y2) as a function, same curves CSS uses
-function i2Bez(x1, y1, x2, y2) {
-  return x => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    let lo = 0, hi = 1, u = x;
-    for (let i = 0; i < 14; i++) {
-      const bx = 3 * u * (1 - u) * (1 - u) * x1 + 3 * u * u * (1 - u) * x2 + u * u * u;
-      if (bx < x) lo = u; else hi = u;
-      u = (lo + hi) / 2;
-    }
-    return 3 * u * (1 - u) * (1 - u) * y1 + 3 * u * u * (1 - u) * y2 + u * u * u;
-  };
-}
-
-// Returns draw(t): paints the whole intro at t seconds. No state between frames.
-function intro2Painter(cvs, img) {
-  const W = window.innerWidth, H = window.innerHeight;
-  const dpr = Math.min(window.devicePixelRatio || 1, _isPhone ? 2 : 1.5);
-  cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
-  const ctx = cvs.getContext("2d");
-  const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-  const wall = mk(W, H), wctx = wall.getContext("2d");            // pictures: soft anyway, 1x is enough
-  const ink = mk(cvs.width, cvs.height), ictx = ink.getContext("2d"); // letters: full sharpness
-  const BG = "#0A0A0A", GOLD = "#F5C518";
-  const clamp = v => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const eFlip = i2Bez(0.3, 0, 0.1, 1), eCam = i2Bez(0.65, 0, 0.2, 1), eIO = i2Bez(0.6, 0, 0.3, 1);
-  const eOut = v => 1 - Math.pow(1 - clamp(v), 3);
-
-  // Panels: 5:9 pages, as big as the screen is tall. Phone = one panel.
-  const cols = Math.max(1, Math.min(4, Math.round(W / (H * 5 / 9))));
-  let fw = W / cols, fh = fw * 1.8;
-  if (fh < H) { fh = H; fw = H / 1.8; }
-  const gap = Math.max(4, Math.round(fw * 0.012)), pw = fw - gap, ph = fh - gap;
-
-  // Page turns: start slow, end at ~14 a second. Each page takes D to land, so late ones overlap.
-  const T = [], D = 0.12;
-  for (let t = 0.12, g = 0.2; t < 2.25; t += g, g = Math.max(0.07, g * 0.9)) T.push(t);
-
-  const page = (f, x, y) => {
-    f = ((f % 24) + 24) % 24;
-    wctx.drawImage(img, (f % 6) * 320 + 1, ((f / 6) | 0) * 576 + 1, 318, 574, x, y, pw, ph);
-  };
-  const panel = (x, y, tc, base) => {
-    let n = 0; while (n < T.length && tc >= T[n]) n++;      // pages started
-    let a = n; while (a > 0 && tc < T[a - 1] + D) a--;      // pages landed
-    wctx.save(); wctx.beginPath(); wctx.rect(x, y, pw, ph); wctx.clip();
-    page(base + a, x, y);
-    for (let k = a; k < n; k++) {
-      const off = (1 - eFlip((tc - T[k]) / D)) * ph;
-      // shadow the incoming page throws on the one below
-      const sh = wctx.createLinearGradient(0, y + off - ph * 0.14, 0, y + off);
-      sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.65)");
-      wctx.globalAlpha = 1; wctx.fillStyle = sh; wctx.fillRect(x, y + off - ph * 0.14, pw, ph * 0.14);
-      // motion blur: where the page was over the last ~13 ms, oldest first
-      let i = 0;
-      for (let s = 3; s >= 0; s--) {
-        const o = s ? (1 - eFlip((tc - s * 0.0045 - T[k]) / D)) * ph : off;
-        if (s && o - off < 1.5) continue;
-        wctx.globalAlpha = 1 / ++i;
-        page(base + k + 1, x, y + o);
-      }
-      wctx.globalAlpha = 1;
-    }
-    wctx.restore();
-  };
-
-  // Name: two lines, as wide as the screen allows. Every letter is measured and drawn on its own,
-  // so each one can flip like a flap on a departures board (and no browser letter-spacing is needed).
-  const FAM = "Outfit, system-ui, sans-serif";
-  ctx.font = `800 100px ${FAM}`;
-  const w100 = (ctx.measureText("SPEARMAN").width || 540) - 14;
-  const capR = (ctx.measureText("M").actualBoundingBoxAscent || 70) / 100;
-  const fpx = Math.min((_isPhone ? 0.9 : 0.84) * W * 100 / w100, 0.34 * H);
-  const FONT = `800 ${fpx.toFixed(1)}px ${FAM}`, lh = fpx * 0.86, cap = fpx * capR, track = -0.02 * fpx;
-  ctx.font = FONT;
-  const mS = ctx.measureText("S"); // round letters reach a little past the flat ones
-  const asc = Math.ceil((mS.actualBoundingBoxAscent || cap) + 1), desc = Math.ceil((mS.actualBoundingBoxDescent || fpx * 0.02) + 1);
-  const lw = Math.max(1.25, fpx * 0.009), pad = Math.ceil(lw + 2);
-  const snap = v => Math.round(v * dpr) / dpr;
-  const LET = [];
-  let nameL = 0, nameR = 0;
-  ["MILES", "SPEARMAN"].forEach((str, ln) => {
-    const full = ctx.measureText(str).width + track * (str.length - 1);
-    for (let i = 0; i < str.length; i++) {
-      const w = ctx.measureText(str[i]).width;
-      const x = ctx.measureText(str.slice(0, i)).width + track * i - full / 2; // kerning kept
-      const base = ln ? (cap + lh) / 2 : (cap - lh) / 2;
-      // x, y = top-left of this letter's tile, measured from the middle of the screen, on whole pixels
-      LET.push({ ch: str[i], w, cx: x + w / 2, x: snap(W / 2 + x - pad) - W / 2, y: snap(H / 2 + base - asc - pad) - H / 2 });
-    }
-    nameL = Math.min(nameL, -full / 2); nameR = Math.max(nameR, full / 2);
-  });
-  // Each letter flips four times: lands, a second look, one more while the name holds, then gold.
-  const FD = [0.16, 0.13, 0.14, 0.15], WAVE = 0.18, GOLD_ST = 4;
-  const rnd = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
-  LET.forEach((L, i) => {
-    L.n = i;
-    let a = 0.7; for (let k = 0, g = 0.13; k < i; k++, g *= 0.88) a += g; // landings speed up, like the pages
-    L.F = [a, a + 0.14, Math.max(1.72 + rnd(i) * 0.3, a + 0.4), INTRO2_HIT + WAVE * (L.cx - nameL) / (nameR - nameL)];
-  });
-  const TWc = Math.ceil(Math.max(...LET.map(L => L.w)) + 2 * pad), THc = asc + desc + 2 * pad;
-  const tc = mk(Math.ceil(TWc * dpr), Math.ceil(THc * dpr)), tctx = tc.getContext("2d");
-  const midP = Math.round((pad + asc - cap / 2) * dpr), midC = midP / dpr; // where the flap splits
-  const glyph = (g, L, stroke) => {
-    g.font = FONT; g.textAlign = "left"; g.textBaseline = "alphabetic";
-    if (stroke) g.strokeText(L.ch, pad, pad + asc); else g.fillText(L.ch, pad, pad + asc);
-  };
-  // Gold outline = stroke minus fill. A plain strokeText also traces the seams inside each letter
-  // (the font's shapes overlap), which shows as stray lines through E, A, M, R.
-  const ring = L => {
-    if (L.ring) return L.ring;
-    const c = mk(tc.width, tc.height), g = c.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.strokeStyle = GOLD; g.lineWidth = 2 * lw; g.lineJoin = "round"; glyph(g, L, true);
-    g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; glyph(g, L);
-    return (L.ring = c);
-  };
-  const dark = a => {
-    if (a <= 0) return;
-    tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalCompositeOperation = "source-atop"; tctx.globalAlpha = a;
-    tctx.fillStyle = "#000"; tctx.fillRect(0, 0, tc.width, tc.height);
-  };
-  // Paint one letter in one of its looks into the shared tile: a piece of his work, or solid gold.
-  const tile = (L, st, bright) => {
-    tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.globalCompositeOperation = "source-over"; tctx.globalAlpha = 1;
-    tctx.clearRect(0, 0, TWc + 1, THc + 1);
-    if (st >= GOLD_ST) { tctx.fillStyle = GOLD; glyph(tctx, L); return; }
-    tctx.fillStyle = BG; glyph(tctx, L);
-    tctx.globalCompositeOperation = "source-atop"; tctx.globalAlpha = bright;
-    const f = (L.n * 5 + st * 7 + 1) % 24, bw = Math.max(L.w + 2 * pad, THc * 5 / 9) * 1.15, bh = bw * 1.8;
-    tctx.drawImage(img, (f % 6) * 320 + 1, ((f / 6) | 0) * 576 + 1, 318, 574, pad + L.w / 2 - bw / 2, THc / 2 - bh * 0.42, bw, bh);
-    tctx.globalAlpha = 1; tctx.fillStyle = BG; tctx.fillRect(0, midC - 0.6, TWc, 1.2); // the split across the flap
-    tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalCompositeOperation = "source-over"; tctx.globalAlpha = 0.85;
-    tctx.drawImage(ring(L), 0, 0);
-  };
-  // Draw the top or bottom half of the tile; sy < 1 squashes it toward the split (a flap seen edge-on).
-  const half = (L, top, sy) => {
-    if (sy < 0.02) return;
-    ctx.save(); ctx.translate(L.x, L.y + midC); ctx.scale(1, sy);
-    if (top) ctx.drawImage(tc, 0, 0, tc.width, midP, 0, -midC, tc.width / dpr, midC);
-    else ctx.drawImage(tc, 0, midP, tc.width, tc.height - midP, 0, 0, tc.width / dpr, (tc.height - midP) / dpr);
-    ctx.restore();
-  };
-  let goldC = null; // the finished gold name, built once: source for the glow and the pass of light
-  const gold = () => {
-    if (goldC) return goldC;
-    goldC = mk(cvs.width, cvs.height);
-    const g = goldC.getContext("2d");
-    for (const L of LET) { tile(L, GOLD_ST, 1); g.drawImage(tc, Math.round((W / 2 + L.x) * dpr), Math.round((H / 2 + L.y) * dpr)); }
-    return goldC;
-  };
-
-  const vig = wctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
-  vig.addColorStop(0, "rgba(10,10,10,0)"); vig.addColorStop(1, "rgba(10,10,10,.6)");
-  const sl = H * 0.18; // slant of the wipe edge
-
-  return t => {
-    // 1 — the wall, through one eased camera move (30° tilt + close → level, then a slow push)
-    const wp = eIO((t - 1.0) / 0.75), xe = -sl + wp * (W + 2 * sl);
-    if (wp < 1) {
-      wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.globalAlpha = 1;
-      wctx.fillStyle = BG; wctx.fillRect(0, 0, W, H);
-      const k = eCam(t / 1.4);
-      const sc = (1.75 - 0.75 * k) * (1 + 0.06 * clamp((t - 1.4) / (INTRO2_END - 1.4)));
-      wctx.translate(W / 2, H / 2); wctx.rotate(-Math.PI / 6 * (1 - k)); wctx.scale(sc, sc);
-      for (let r = -1; r <= 1; r++) for (let c = -1; c <= cols; c++) {
-        panel((c - (cols - 1) / 2) * fw - fw / 2 + gap / 2, r * fh - fh / 2 + gap / 2,
-          t - (c + 1) * 0.03 - (r + 1) * 0.02, c * 7 + r * 11 + 48);
-      }
-      wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.globalAlpha = 1;
-      wctx.fillStyle = vig; wctx.fillRect(0, 0, W, H);
-    }
-
-    // 2 — screen: black, then the wall wherever the wipe has not reached yet
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
-    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-    const li = clamp((t - 0.7) / 0.25); // letters arriving
-    if (wp < 1) {
-      ctx.save(); ctx.beginPath();
-      ctx.moveTo(xe + sl / 2, 0); ctx.lineTo(W + 1, 0); ctx.lineTo(W + 1, H); ctx.lineTo(xe - sl / 2, H);
-      ctx.closePath(); ctx.clip();
-      // Bright while the pages are still slow enough to read (3 turns), down to DIM before they speed up,
-      // then a step further back as the name arrives.
-      const dim = INTRO2_DIM + (INTRO2_OPEN - INTRO2_DIM) * (1 - eIO((t - 0.5) / 0.3));
-      ctx.globalAlpha = dim * clamp(t / 0.18) * (1 - 0.45 * li);
-      ctx.drawImage(wall, 0, 0, W, H);
-      ctx.restore();
-    }
-
-    // 3 — the glow under the gold, growing as the gold runs across the name.
-    // Only the shadow is wanted, so the picture itself is drawn off-screen and its shadow thrown back.
-    const gT = t - INTRO2_HIT - FD[3];
-    if (gT > 0) {
-      ctx.save();
-      ctx.shadowColor = `rgba(245,197,24,${(clamp(gT / WAVE) * (0.25 + 0.6 * (1 - eOut((gT - WAVE) / 0.6)))).toFixed(3)})`;
-      ctx.shadowBlur = fpx * 0.3 * dpr; ctx.shadowOffsetX = 2 * W * dpr;
-      ctx.drawImage(gold(), -2 * W, 0, W, H);
-      ctx.restore();
-    }
-
-    // 4 — the name: every letter is its own flap. Top half of the new look shows at once, the old top
-    // falls forward and darkens, then the new bottom swings down and brightens.
-    const s = 1 + 0.18 * (1 - eOut((t - 0.7) / 0.9));
-    const bright = INTRO2_INK + (0.94 - INTRO2_INK) * eIO((t - 1.5) / 0.6);
-    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s);
-    for (const L of LET) {
-      let n = 0; while (n < 4 && t >= L.F[n]) n++; // flips started
-      if (!n) continue;
-      const p0 = Math.pow(clamp((t - L.F[n - 1]) / FD[n - 1]), 1.5);  // falls faster as it goes
-      const p = n === 1 ? 0.5 + 0.5 * p0 : p0;                        // first landing: only the bottom swings
-      if (p >= 1) {
-        const u = n === GOLD_ST ? t - L.F[3] - FD[3] : 1;             // gold just landed: a small hop, like a valve
-        tile(L, n, bright);
-        if (u < 0.7) {
-          const px = L.x + pad + L.w / 2, py = L.y + midC, z = 1 + 0.07 * Math.exp(-10 * u);
-          ctx.save(); ctx.translate(px, py - 0.07 * fpx * Math.exp(-7 * u) * Math.sin(2 * Math.PI * u / 0.3)); ctx.scale(z, z); ctx.translate(-px, -py);
-          ctx.drawImage(tc, L.x, L.y, tc.width / dpr, tc.height / dpr);
-          ctx.restore();
-        } else ctx.drawImage(tc, L.x, L.y, tc.width / dpr, tc.height / dpr);
-        continue;
-      }
-      tile(L, n, bright); half(L, true, 1);
-      if (n > 1) { tile(L, n - 1, bright); half(L, false, 1); }
-      if (p < 0.5) { if (n > 1) { dark(1.2 * p); half(L, true, Math.cos(p * Math.PI)); } }
-      else { tile(L, n, bright); dark(0.9 * (1 - p)); half(L, false, -Math.cos(p * Math.PI)); }
-    }
-    ctx.restore();
-
-    // the wipe's leading edge: one thin gold line
-    if (wp > 0 && wp < 1) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, 6 * wp * (1 - wp));
-      ctx.strokeStyle = GOLD; ctx.lineWidth = 2; ctx.shadowColor = GOLD; ctx.shadowBlur = 18 * dpr;
-      ctx.beginPath(); ctx.moveTo(xe + sl / 2, 0); ctx.lineTo(xe - sl / 2, H); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 5 — one pass of light across the gold name
-    const sw = (t - INTRO2_HIT - 0.42) / 0.5;
-    if (sw > 0 && sw < 1) {
-      ictx.setTransform(1, 0, 0, 1, 0, 0); ictx.globalCompositeOperation = "source-over"; ictx.globalAlpha = 1;
-      ictx.clearRect(0, 0, ink.width, ink.height); ictx.drawImage(gold(), 0, 0);
-      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const x = -W * 0.25 + eIO(sw) * W * 1.5, b = W * 0.09;
-      const g = ictx.createLinearGradient(x - b, 0, x + b, b * 0.7);
-      g.addColorStop(0, "rgba(255,247,205,0)"); g.addColorStop(0.5, "rgba(255,247,205,.9)"); g.addColorStop(1, "rgba(255,247,205,0)");
-      ictx.globalCompositeOperation = "source-in"; ictx.fillStyle = g; ictx.fillRect(0, 0, W, H);
-      ictx.globalCompositeOperation = "source-over";
-      ctx.drawImage(ink, 0, 0, W, H);
-    }
-  };
-}
-
-function IntroFlipWall() {
-  const [on, setOn] = useState(INTRO2_WILL_PLAY);
-  const [out, setOut] = useState(false);
-  const cvsRef = useRef(null);
-  const skipRef = useRef(() => {});
-  useEffect(() => {
-    if (!on) return;
-    try { sessionStorage.setItem("intro2Seen", "1"); } catch { /* private mode: plays again next visit */ }
-    let dead = false, started = false, raf = 0;
-    const finish = () => { if (!dead) { dead = true; setOut(true); } };
-    skipRef.current = finish;
-    const evs = ["pointerdown", "wheel", "keydown", "touchmove"];
-    evs.forEach(e => window.addEventListener(e, finish, { passive: true }));
-    document.documentElement.style.overflow = "hidden";
-    const timers = [];
-    const img = INTRO2_IMG;
-    if (_reduceMotion || !img) timers.push(setTimeout(finish, 1500));
-    else {
-      timers.push(setTimeout(() => { if (!started) finish(); }, 2500)); // slow line: skip the intro, never stall the site
-      const imgReady = new Promise((res, rej) => {
-        if (img.complete && img.naturalWidth) return res();
-        img.addEventListener("load", res, { once: true }); img.addEventListener("error", rej, { once: true });
-      }).then(() => (img.decode // decode off the main thread, but never wait on it (a background tab may not answer)
-        ? Promise.race([img.decode().catch(() => {}), new Promise(r => timers.push(setTimeout(r, 300)))])
-        : null));
-      // Outfit arrives through an @import further down the page, so ask until the face exists (cap 0.9 s).
-      const fontReady = new Promise(res => {
-        const f0 = performance.now();
-        const ask = () => {
-          if (dead || !document.fonts || !document.fonts.load) return res();
-          document.fonts.load("800 100px Outfit").then(got => {
-            if ((got && got.length) || performance.now() - f0 > 900) res();
-            else timers.push(setTimeout(ask, 60));
-          }).catch(res);
-        };
-        ask();
-      });
-      Promise.all([imgReady, fontReady]).then(() => {
-        if (dead || !cvsRef.current) return;
-        started = true;
-        const draw = intro2Painter(cvsRef.current, img);
-        if (INTRO2_FREEZE != null) { draw(INTRO2_FREEZE); return; }
-        let t0 = 0; // clock starts on the first frame the screen really paints (a tab opened in the background waits)
-        const tick = now => {
-          if (dead) return;
-          if (!t0) t0 = now;
-          const t = Math.max(0, (now - t0) / 1000);
-          try { draw(Math.min(t, INTRO2_END)); } catch (e) { console.warn("intro2 skipped:", e); finish(); return; }
-          if (t >= INTRO2_END) finish(); else raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-      }).catch(e => { console.warn("intro2 skipped:", e); finish(); });
-    }
-    return () => {
-      dead = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
-      evs.forEach(e => window.removeEventListener(e, finish));
-      document.documentElement.style.overflow = "";
-    };
-  }, [on]);
-  useEffect(() => {
-    if (!out) return;
-    document.documentElement.style.overflow = "";
-    window.dispatchEvent(new Event("intro2:done")); // Home's headline starts as the intro lifts
-    const t = setTimeout(() => setOn(false), 620);
-    return () => clearTimeout(t);
-  }, [out]);
-  if (!on) return null;
-  return (
-    <div className={"i2" + (out ? " i2-out" : "")}>
-      <style>{`
-        .i2{position:fixed;inset:0;z-index:9999;background:#0A0A0A;overflow:hidden;transition:transform .55s cubic-bezier(.7,0,.2,1);will-change:transform}
-        .i2::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#F5C518;opacity:0}
-        .i2-out{transform:translateY(-101%);pointer-events:none}
-        .i2-out::after{opacity:1}
-        .i2-c{position:absolute;inset:0;width:100%;height:100%;display:block}
-        .i2-rm{display:none}
-        .i2-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:2;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,10,.55);color:#fff;font-family:${F};font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;animation:i2skip .3s ease .4s forwards;transition:background .15s,border-color .15s}
-        .i2-skip:hover,.i2-skip:focus-visible{background:rgba(255,255,255,.14);border-color:#fff;outline:none}
-        .i2-out .i2-skip{display:none}
-        @keyframes i2skip{to{opacity:1}}
-        @media (max-width:640px){.i2-skip{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;padding:0 16px}}
-        @media (prefers-reduced-motion: reduce){
-          .i2{transition:opacity .45s ease}
-          .i2-out{transform:none;opacity:0}
-          .i2-c,.i2::after{display:none}
-          .i2-rm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:${F};font-weight:800;text-transform:uppercase;line-height:.86;letter-spacing:-.02em;font-size:min(15vw,40vh);white-space:nowrap;color:#F5C518;animation:i2rm .6s ease .1s both}
-          @keyframes i2rm{from{opacity:0}to{opacity:1}}
-        }
-      `}</style>
-      <canvas ref={cvsRef} className="i2-c" aria-hidden="true" />
-      <div className="i2-rm" aria-hidden="true">Miles<br />Spearman</div>
-      <button type="button" className="i2-skip" onClick={() => skipRef.current()} aria-label="Skip intro">Skip intro <span aria-hidden="true">→</span></button>
-    </div>
-  );
-}
 
 function OpeningWall() {
   const wrapRef = useRef(null);
   const collageRef = useRef(null);
   const cardRefs = useRef([]);
   const wordsRef = useRef(null);
-  // Headline entrance waits for the intro to lift (or plays straight away when there's no intro).
-  const [wordsGo, setWordsGo] = useState(!INTRO2_WILL_PLAY);
-  useEffect(() => {
-    if (wordsGo) return;
-    const start = () => setWordsGo(true);
-    window.addEventListener("intro2:done", start);
-    const t = setTimeout(start, 6000);
-    return () => { window.removeEventListener("intro2:done", start); clearTimeout(t); };
-  }, [wordsGo]);
   const veilRef = useRef(null);
   // Play the wall only while it's on screen — muted videos otherwise burn CPU.
   usePlayWhenVisible(wrapRef);
@@ -3256,7 +2911,7 @@ function OpeningWall() {
             it something that it like a sticky note or something more creatively
             chill". Same words, on a sticky note. */}
         <span className="tc-sticky" data-eyebrow="" style={{ display: "inline-block", position: "relative", fontFamily: "'Caveat', cursive", fontSize: 22, fontWeight: 600, lineHeight: 1.15, color: "#3A3323", background: "#FFE97A", padding: "12px 18px 14px", borderRadius: 2, transform: "rotate(-2.5deg)", boxShadow: "0 8px 20px rgba(0,0,0,0.45)", marginBottom: 18 }}>Social Producer @Adobe | San Francisco</span>
-        <h1 className={"i2h" + (wordsGo ? " i2h-go" : "")} aria-label="Creative. Producer. Musician." style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
+        <h1 className="i2h i2h-go" aria-label="Creative. Producer. Musician." style={{ fontFamily: F, fontWeight: 800, fontSize: "clamp(44px, 8.5vw, 110px)", lineHeight: 0.98, letterSpacing: -2.5, margin: 0, color: C.white }}>
           {/* Creative. — his work runs through the letters like a reel, then the word prints solid.
               Safari holds a step-end animation on its second-to-last keyframe when it ends, so the end state sits at 99.9% as well as 100%. */}
           <span className="i2w i2-creative" aria-hidden="true"><span className="i2reel">Creative</span><span className="i2dot" style={{ color: C.mint }}>.</span></span><br />
@@ -3271,7 +2926,7 @@ function OpeningWall() {
           .i2h{--d0:.35s;--p0:calc(var(--d0) + .72s);--m0:calc(var(--d0) + 1.34s)}
           .i2h .i2w{display:inline-block;position:relative;white-space:nowrap}
 
-          .i2reel{display:inline-block;opacity:0;background-image:url(${INTRO2_SHEET}),linear-gradient(#8a6f12,#8a6f12);background-blend-mode:screen,normal;background-size:600% auto,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text}
+          .i2reel{display:inline-block;opacity:0;background-image:url(${HEADLINE_SHEET}),linear-gradient(#8a6f12,#8a6f12);background-blend-mode:screen,normal;background-size:600% auto,100% 100%;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text}
           .i2h-go .i2reel{animation:i2reel .8s step-end var(--d0) forwards}
           @keyframes i2reel{
             0%{opacity:1;color:transparent;background-position:0% 10%,0 0}
@@ -3533,7 +3188,7 @@ function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = 
               {active.postUrl && (
                 <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
                   style={{ display: "inline-flex", alignItems: "center", minHeight: tap, fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.mint, textDecoration: "none" }}>
-                  Watch on {platformOf(active)} ↗</a>
+                  {seeVerb(active)} on {platformOf(active)} ↗</a>
               )}
               {feed && (
                 <a href={feed} style={{ display: "inline-flex", alignItems: "center", minHeight: tap, fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.gray, textDecoration: "none" }}>
@@ -3543,7 +3198,7 @@ function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = 
           ) : active.postUrl && (
             <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
               style={{ display: "block", fontFamily: F, fontSize: 12.5, fontWeight: 700, color: C.mint, textDecoration: "none", marginTop: 8, textAlign: "center" }}>
-              Watch on {platformOf(active)} ↗</a>
+              {seeVerb(active)} on {platformOf(active)} ↗</a>
           )}
           {desc ? (
             <p style={{ fontFamily: F, fontSize: 13, color: "rgba(var(--c-ink-rgb),0.84)", lineHeight: 1.6, margin: "12px 0 0", whiteSpace: "pre-line" }}>{desc}</p>
@@ -3575,7 +3230,7 @@ function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = 
                 <button onClick={() => { setIdx(i); onSwipe(true); }} aria-label={`Open ${r.title}`}
                   style={{ position: "absolute", inset: 0, border: "none", padding: 0, background: "transparent", cursor: "pointer" }}>
                   <img src={thumbOf(r)} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
-                  <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 52, height: 52, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</span>
+                  {!r.photo && <span aria-hidden="true" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 52, height: 52, borderRadius: "50%", background: "rgba(0,0,0,0.55)", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>▶</span>}
                 </button>
               </div>
             </div>
@@ -3596,7 +3251,7 @@ function SwipeStrip({ reels, accent, swipe, onSwipe, tlOpen = false, centered = 
           {active.postUrl && (
             <a href={active.postUrl} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}
               style={{ ...pill, color: C.mint, border: `1px solid ${C.border}`, padding: "9px 18px", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>
-              Watch on {platformOf(active)} ↗</a>
+              {seeVerb(active)} on {platformOf(active)} ↗</a>
           )}
           {feed && (
             <a href={feed}
@@ -3863,7 +3518,7 @@ function CareerTimeline() {
                     <span style={{ display: "block", fontFamily: F, fontSize: "clamp(18px, 2.4vw, 26px)", fontWeight: 800, color: C.white, letterSpacing: -0.4, lineHeight: 1.12 }}>{SECTION_TITLES[SECTION_MERGE[ev.title] || ev.title] || ev.title}</span>
                     {ev.role && <span style={{ display: "block", fontFamily: F, fontSize: 12.5, color: "rgba(var(--c-ink-rgb),0.72)", marginTop: 4, lineHeight: 1.4 }}>{ev.role}</span>}
                     {EVENT_BRANDS[ev.title] && <span className="tl-brands" style={{ display: "block", fontFamily: F, fontSize: 11.5, color: C.gray, marginTop: 5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{EVENT_BRANDS[ev.title]}</span>}
-                    <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 6 }}>{reels.length} {reels.length === 1 ? "video" : "videos"}</span>
+                    <span style={{ display: "block", fontFamily: F, fontSize: 12, color: C.gray, marginTop: 6 }}>{countLabel(reels)}</span>
                     {ev.totalPlays > 0 && <span style={{ display: "inline-block", fontFamily: F, fontSize: 22, fontWeight: 800, color: C.red, fontVariantNumeric: "tabular-nums", marginTop: 6 }}>{fmtPlays(ev.totalPlays)} plays</span>}
                   </span>
                 </div>
@@ -4476,7 +4131,7 @@ function FeedCard({ x, i, n, near, paused, open, onOpen, onTap }) {
   const type = chapterOfReel(reel) || typeLabel(BUCKET_OF[ev]); // Tyler build: the campaign chapter
   const ctx = [type, ev !== type ? ev : null, reelDateStr(reel) || null].filter(Boolean);
   const more = !!desc || people.length > 0; // nothing to pull up: the title is just a title
-  const watchLabel = `Watch ${reel.title} on ${platformOf(reel)}`;
+  const watchLabel = `${seeVerb(reel)}: ${reel.title} on ${platformOf(reel)}`;
   return (
     <section className={`fd-card${open ? " fd-open" : ""}`} data-i={i} aria-label={reel.title}>
       <div className="fd-stage">
@@ -4510,13 +4165,13 @@ function FeedCard({ x, i, n, near, paused, open, onOpen, onTap }) {
               </div>
             )}
           </div>
-          {reel.postUrl && <a className="fd-watch" href={reel.postUrl} target="_blank" rel="noopener noreferrer" aria-label={watchLabel}>Watch on {platformOf(reel)} ↗</a>}
+          {reel.postUrl && <a className="fd-watch" href={reel.postUrl} target="_blank" rel="noopener noreferrer" aria-label={watchLabel}>{seeVerb(reel)} on {platformOf(reel)} ↗</a>}
         </div>
         {reel.postUrl && (
           <div className="fd-rail">
             <a className="fd-rb" href={reel.postUrl} target="_blank" rel="noopener noreferrer" aria-label={watchLabel}>
               <i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg></i>
-              <em>Watch on<br />{platformOf(reel)}</em>
+              <em>{seeVerb(reel)} on<br />{platformOf(reel)}</em>
             </a>
           </div>
         )}
@@ -5100,7 +4755,7 @@ function ProjectSection({ ev, openKey, onToggle, si, mirror = false, chSlug, tig
       {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
       {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
       <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: "0 0 20px", fontVariantNumeric: "tabular-nums" }}>
-        {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
+        {countLabel(ev.reels)}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
       </p>
       {/* 2-3 paragraph description, the second thing on a Tyler page. */}
       {mirror ? null : CASE_TEXTS[ev.event] ? (
@@ -5183,7 +4838,7 @@ function EventStripSection({ ev, swipe, onSwipe, chSlug, tight = false, mirror =
       {SECTION_NOTES[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{SECTION_NOTES[ev.event]}</p>}
       {EVENT_GOALS[ev.event] && <p style={{ fontFamily: F, fontSize: 14, color: C.gray, margin: "0 0 4px", lineHeight: 1.45 }}>{EVENT_GOALS[ev.event]}</p>}
       <p style={{ fontFamily: F, fontSize: 13, color: C.gray, margin: 0, fontVariantNumeric: "tabular-nums" }}>
-        {ev.reels.length} {ev.reels.length === 1 ? "video" : "videos"}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
+        {countLabel(ev.reels)}{ev.totalPlays > 0 ? ` · ${fmtPlays(ev.totalPlays)} plays` : ""}{ev.window ? ` · ${ev.window}` : ""}
       </p>
       {/* Nov 29 2026, Miles: "pleasd fix the chapter pages". The credit lines sat between
           the header and the first video; they now close the project, Tyler's shape. */}
@@ -5741,7 +5396,6 @@ export default function Portfolio() {
         {/* ===== Default route: the single-page site, unchanged ===== */}
         {route.kind === "home" && (<>
         {/* ===== OPENING WALL ===== */}
-        <IntroFlipWall />
         <OpeningWall />
 
         {/* ===== ABOUT ===== */}
