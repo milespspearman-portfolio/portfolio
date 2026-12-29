@@ -1327,8 +1327,7 @@ const portfolio = [
       { title: "Introducing Subtle Voicebuds", sub: "@TylerNChen on X · 4.6K likes · Dec 9, 2026", plays: "1.8M", role: "Shot", landscape: true, mp4: "/reels/2026/Subtle/Introducing-Voicebuds-X_12.9.26.mp4", postUrl: "https://x.com/TylerNChen/status/2130714493693112459", pin: true },
       { title: "Introducing Subtle Voicebuds: Reel", sub: "@subtlecomputing · 168 likes · Dec 10, 2026", plays: "5.1K", role: "Shot", mp4: "/reels/2026/Subtle/Introducing-Voicebuds-Reel_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/DgyuJZvpbMJ/" },
       { title: "Subtle Voicebuds: Viral on Tech Twitter", sub: "@savannah_subtle · 96 likes · Dec 9, 2026", plays: "3.9K", role: "Launch film footage", mp4: "/reels/2026/Subtle/Voicebuds-Are-Live_12.9.26.mp4", postUrl: "https://www.instagram.com/reel/DgwdkyHivXF/" },
-      // role is a blank on purpose: his exact credit on this one isn't stated yet, and an empty role would fall back to the playlist's line.
-      { title: "Subtle Voicebuds Pop-Up: Invite", sub: "@savannah_subtle · 68 likes · Dec 10, 2026", plays: "4.8K", role: " ", mp4: "/reels/2026/Subtle/Voicebuds-Pop-Up-Invite_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/Dgy7V2uCu4b/" },
+      { title: "Subtle Voicebuds Pop-Up: Invite", sub: "@savannah_subtle · 68 likes · Dec 10, 2026", plays: "4.8K", role: "Shot", mp4: "/reels/2026/Subtle/Voicebuds-Pop-Up-Invite_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/Dgy7V2uCu4b/" },
       { title: "Subtle Voicebuds Pop-Up: Photos", sub: "@savannah_subtle · 63 likes · Dec 14, 2026", plays: "", role: "Photography", photo: true, thumb: "/thumbs/2026/Subtle/Launch-Party-Photos_12.14.26.jpg", postUrl: "https://www.instagram.com/p/Dg80caTmP0R/" },
     ],
   },
