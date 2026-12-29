@@ -1327,6 +1327,8 @@ const portfolio = [
       { title: "Introducing Subtle Voicebuds", sub: "@TylerNChen on X · 4.6K likes · Dec 9, 2026", plays: "1.8M", role: "Shot", landscape: true, mp4: "/reels/2026/Subtle/Introducing-Voicebuds-X_12.9.26.mp4", postUrl: "https://x.com/TylerNChen/status/2130714493693112459", pin: true },
       { title: "Introducing Subtle Voicebuds: Reel", sub: "@subtlecomputing · 168 likes · Dec 10, 2026", plays: "5.1K", role: "Shot", mp4: "/reels/2026/Subtle/Introducing-Voicebuds-Reel_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/DgyuJZvpbMJ/" },
       { title: "Subtle Voicebuds: Viral on Tech Twitter", sub: "@savannah_subtle · 96 likes · Dec 9, 2026", plays: "3.9K", role: "Launch film footage", mp4: "/reels/2026/Subtle/Voicebuds-Are-Live_12.9.26.mp4", postUrl: "https://www.instagram.com/reel/DgwdkyHivXF/" },
+      // role is a blank on purpose: his exact credit on this one isn't stated yet, and an empty role would fall back to the playlist's line.
+      { title: "Subtle Voicebuds Pop-Up: Invite", sub: "@savannah_subtle · 68 likes · Dec 10, 2026", plays: "4.8K", role: " ", mp4: "/reels/2026/Subtle/Voicebuds-Pop-Up-Invite_12.10.26.mp4", postUrl: "https://www.instagram.com/reel/Dgy7V2uCu4b/" },
       { title: "Subtle Voicebuds Pop-Up: Photos", sub: "@savannah_subtle · 63 likes · Dec 14, 2026", plays: "", role: "Photography", photo: true, thumb: "/thumbs/2026/Subtle/Launch-Party-Photos_12.14.26.jpg", postUrl: "https://www.instagram.com/p/Dg80caTmP0R/" },
     ],
   },
@@ -2041,6 +2043,7 @@ const REEL_DESCS = {
   "Introducing Subtle Voicebuds": "Introducing Subtle Voicebuds, the world's first buds for whispered voice input. Speak so quietly the person sitting next to you hears nothing, even when the room around you is massively louder.",
   "Introducing Subtle Voicebuds: Reel": "Introducing Subtle Voicebuds, the world’s first buds for whispered voice input. Talk to your devices, without anyone overhearing.",
   "Subtle Voicebuds: Viral on Tech Twitter": "We just went LIVE with Voicebuds. Thank you all so much for supporting our team.",
+  "Subtle Voicebuds Pop-Up: Invite": "If you love wearable tech & yummy treats, come check out our cafe pop-up this Saturday!",
   "Subtle Voicebuds Pop-Up: Photos": "Subtle Voicebuds Pop-Up! My heart is so full from all the love and support. It was wonderful getting to see friends from all parts of life, and of course meet many new faces!",
   // Oct 6 2026: the Oct 1 commit (399dc58) put this caption in REEL_TAGS, where the tag row below it overwrote it. Moved here, verbatim.
   "’25 MAX: Project Trace Erase: Adobe Researcher Sneaks Interview": "In this video, Research Scientist Lingzhi Zhang takes you behind the scenes of the demo. His team is exploring powerful new ways to remove objects and reflections in a single click while keeping important details intact. The crowd's reaction says everything.",
